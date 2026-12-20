@@ -11393,7 +11393,8 @@ window.seaOpenSearch = open;
 .sbm-center.out{ opacity:0; transform:translate(-50%,-50%) scale(.9); }
 .sbm-center b{ display:block; font-size:17px; font-weight:800; font-family:var(--mono); color:var(--text); letter-spacing:.2px; }
 .sbm-center span{ display:block; font-size:11px; color:var(--muted); margin-top:3px; line-height:1.5; }
-.sbm-center em{ font-style:normal; font-weight:700; direction:ltr; display:inline-block; }
+.sbm-center em{ font-style:normal; font-weight:800; direction:ltr; display:inline-block; color:var(--text); font-size:13px; }
+.sbm-center span{ font-size:12px; color:var(--text-2, var(--muted)); }
 .sbm-mode{ margin-inline-start:auto; display:inline-flex; background:var(--card-2); border-radius:99px; padding:2px; gap:2px; font-size:11px; font-weight:600; }
 .sbm-mode button{ border:0; background:none; color:var(--muted); font:inherit; padding:3px 11px; border-radius:99px; cursor:pointer; transition:background .25s, color .25s; }
 .sbm-mode button.on{ background:var(--card); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.18); }
@@ -11433,10 +11434,11 @@ window.seaOpenSearch = open;
       if(s!==null&&s!==undefined&&els[s]){ ctx.fillStyle=card; ctx.globalAlpha=.58;
         els.forEach(function(e,i){ if(i===s) return; ctx.beginPath(); ctx.arc(e.x,e.y,e.outerRadius,e.startAngle,e.endAngle); ctx.arc(e.x,e.y,e.innerRadius,e.endAngle,e.startAngle,true); ctx.closePath(); ctx.fill(); }); ctx.globalAlpha=1; }
       /* pair names */
-      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='700 10px sans-serif'; ctx.fillStyle='#fff'; ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=3;
-      els.forEach(function(e,i){ var sw=e.endAngle-e.startAngle; if(sw<0.5||!L[i]) return; var a=(e.startAngle+e.endAngle)/2, r=(e.innerRadius+e.outerRadius)/2;
-        ctx.fillText(L[i].pair, e.x+Math.cos(a)*r, e.y+Math.sin(a)*r-12); });
-      ctx.shadowBlur=0;
+      var light=(typeof currentTheme!=='undefined'?currentTheme==='light':true);
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='800 11px "IBM Plex Sans Arabic", system-ui, sans-serif'; ctx.lineJoin='round'; ctx.lineWidth=3.2;
+      ctx.strokeStyle=light?'rgba(255,255,255,.92)':'rgba(0,0,0,.6)'; ctx.fillStyle=light?'#14151A':'#FFFFFF';
+      els.forEach(function(e,i){ var sw=e.endAngle-e.startAngle; if(sw<0.5||!L[i]) return; var a=(e.startAngle+e.endAngle)/2, r=(e.innerRadius+e.outerRadius)/2, nm=String(L[i].pair).split(' (')[0], x=e.x+Math.cos(a)*r, y=e.y+Math.sin(a)*r-13;
+        ctx.strokeText(nm,x,y); ctx.fillText(nm,x,y); });
       /* pulse on pairs with an open position */
       if(!reduce){ var p=(now%2000)/2000; els.forEach(function(e,i){ if(!L[i]||!op[L[i].pair]) return;
         ctx.strokeStyle=L[i].color; ctx.lineWidth=3; ctx.globalAlpha=.9*(1-p); ctx.beginPath(); ctx.arc(e.x,e.y,e.outerRadius+3+p*9,e.startAngle+.03,e.endAngle-.03); ctx.stroke(); }); ctx.globalAlpha=1; }
@@ -11458,7 +11460,7 @@ window.seaOpenSearch = open;
     var s=sel(), i=(s!==null&&s!==undefined&&L[s])?s:(mode==='pl'?L.reduce(function(a,b,k){ return b.netPL>L[a].netPL?k:a; },0):0), m=L[i], key=i+'|'+(s!==null)+'|'+mode+'|'+m.count+'|'+m.netPL;
     if(key===lastKey) return; var first=!lastKey; lastKey=key;
     var html;
-    if(s!==null&&s!==undefined) html='<b>'+m.pair+'</b><span>'+(AR()?'نجاح ':'win ')+Math.round(m.winRate*100)+'%<br><em style="color:var(--'+(m.netPL>=0?'green':'red')+')">'+money(m.netPL)+'</em></span>';
+    if(s!==null&&s!==undefined) html='<b>'+m.pair+'</b><span>'+(AR()?'نجاح ':'win ')+'<em>'+Math.round(m.winRate*100)+'%</em><br><em style="color:var(--'+(m.netPL>=0?'green':'red')+')">'+money(m.netPL)+'</em></span>';
     else if(mode==='pl') html='<span>'+(AR()?'الأربح':'Top earner')+'</span><b>'+m.pair+'</b><span><em style="color:var(--green)">'+money(m.netPL)+'</em></span>';
     else html='<span>'+(AR()?'الأكثر تداولاً':'Most traded')+'</span><b>'+m.pair+'</b><span>'+m.count+' '+(AR()?'صفقة':'trades')+'</span>';
     if(first||reduce){ el.__h=html; el.innerHTML=html; return; }
