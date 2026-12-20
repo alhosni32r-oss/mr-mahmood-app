@@ -10830,11 +10830,11 @@ window.seaOpenSearch = open;
       var svg=hero.querySelector('svg'); if(!svg) return;
       var str=pts.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ');
       if(!svg.querySelector('#slCore')){
-        svg.insertAdjacentHTML('beforeend','<defs><linearGradient id="slBand" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="slMask" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="92"><rect id="slBandR" x="-150" y="0" width="150" height="92" fill="url(#slBand)"/></mask></defs>'
-          +'<polyline id="slHalo" fill="none" stroke="currentColor" stroke-width="9" stroke-opacity=".3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" mask="url(#slMask)" points=""/>'
-          +'<polyline id="slCore" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" mask="url(#slMask)" points=""/>');
+        svg.insertAdjacentHTML('beforeend','<defs><linearGradient id="slBand" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="slMask" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="92"><rect id="slBandR" x="-200" y="0" width="200" height="92" fill="url(#slBand)"/></mask></defs>'
+          +'<polyline id="slHalo" fill="none" stroke="currentColor" stroke-width="14" stroke-opacity=".42" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" mask="url(#slMask)" points=""/>'
+          +'<polyline id="slCore" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" mask="url(#slMask)" points=""/>');
         var band=svg.querySelector('#slBandR');
-        band.animate([{transform:'translateX(0px)',offset:0},{transform:'translateX(560px)',offset:.72},{transform:'translateX(560px)',offset:1}],{duration:5200,iterations:Infinity,easing:'ease-in-out'});
+        band.animate([{transform:'translateX(0px)',offset:0},{transform:'translateX(620px)',offset:.72},{transform:'translateX(620px)',offset:1}],{duration:5200,iterations:Infinity,easing:'ease-in-out'});
         var area=document.getElementById('seaHeroArea'); if(area) area.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:5200,iterations:Infinity,easing:'ease-in-out'});
       }
       svg.querySelector('#slHalo').setAttribute('points',str); svg.querySelector('#slCore').setAttribute('points',str);
