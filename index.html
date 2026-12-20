@@ -1706,13 +1706,63 @@
   .fd-banner ul{ margin:6px 0; padding-inline-start:20px; font-size:13px; line-height:1.8; }
   .fd-banner-sub{ font-size:12.5px; color:var(--muted); line-height:1.7; }
   @media (max-width:600px){
-    .fd-tabs{ display:grid; grid-template-columns:repeat(3,1fr); overflow:visible; }
-    .fd-tab{ padding:8px 6px; }
     .fd-size{ font-size:22px; }
     .fd-head-risk{ width:100%; flex-direction:row; align-items:baseline; gap:8px; flex-wrap:wrap; }
     .fd-rrs{ grid-template-columns:repeat(3,1fr); }
     .fd-dl{ font-size:12.5px; }
   }
+  /* simplified layout (v95) */
+  .fd-hero{ border-radius:var(--radius); padding:18px; margin-bottom:14px; border:1px solid var(--border); background:var(--card); border-inline-start:6px solid var(--teal); }
+  .fd-hero-good{ border-inline-start-color:var(--green); } .fd-hero-warn{ border-inline-start-color:#F5C043; } .fd-hero-stop{ border-inline-start-color:var(--red); background:color-mix(in srgb, var(--red) 8%, var(--card)); }
+  .fd-hero-kicker{ font-size:12.5px; color:var(--muted); font-weight:600; }
+  .fd-hero-title{ font-family:var(--display); font-size:20px; font-weight:700; margin-top:6px; line-height:1.5; }
+  .fd-hero-body{ font-size:14px; color:var(--muted); margin-top:6px; line-height:1.8; }
+  .fd-quick-head{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; font-weight:600; margin-bottom:12px; }
+  .fd-quick-head .fd-muted b{ color:var(--text); }
+  .fd-quick-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end; }
+  .fd-quick-row label{ display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); }
+  #fdPayoutForm{ grid-template-columns:1fr 1fr auto; }
+  #fdPayoutForm button{ min-height:44px; width:auto; }
+  .fd-quick-lots{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding:14px 16px; border-radius:14px; background:var(--purple-tint); }
+  .fd-quick-lots span{ font-size:14px; color:var(--muted); }
+  .fd-quick-lots strong{ font-family:var(--display); font-size:32px; color:var(--purple-soft); }
+  .fd-quick-rr{ font-size:13px; color:var(--muted); margin-top:10px; }
+  .fd-quick-rr b{ color:var(--green-ink, var(--green)); font-weight:600; }
+  .fd-quick-stop{ padding:14px; border-radius:12px; background:color-mix(in srgb, var(--red) 10%, transparent); color:var(--red-ink, var(--red)); font-weight:600; line-height:1.7; }
+  .fd-lines{ display:flex; flex-direction:column; gap:14px; }
+  .fd-line-top{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:14px; color:var(--muted); }
+  .fd-line-top strong{ font-family:var(--display); font-size:18px; color:var(--text); }
+  .fd-line .fd-bar{ margin:8px 0 0; }
+  .fd-line-sub{ font-size:12px; color:var(--muted); margin-top:6px; }
+  .fd-bad .fd-line-top strong{ color:var(--red-ink, var(--red)); }
+  .fd-more{ width:100%; min-height:46px; margin-bottom:14px; border:1px dashed var(--border); border-radius:14px; background:transparent; color:var(--muted); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  .fd-kv{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .fd-kv div{ background:var(--card-2); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; }
+  .fd-kv span{ font-size:12px; color:var(--muted); }
+  .fd-wiz-intro{ font-size:14px; color:var(--muted); line-height:1.8; margin-bottom:14px; }
+  .fd-steps{ display:flex; align-items:center; justify-content:center; gap:0; margin-bottom:18px; }
+  .fd-steps span{ width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; background:var(--card-2); color:var(--muted); border:1px solid var(--border); }
+  .fd-steps span.on{ background:var(--purple); color:var(--on-accent); border-color:var(--purple); }
+  .fd-steps span.done{ background:color-mix(in srgb, var(--green) 25%, transparent); color:var(--green-ink, var(--green)); border-color:transparent; }
+  .fd-steps i{ width:36px; height:2px; background:var(--border); }
+  .fd-wiz-q{ font-family:var(--display); font-size:18px; font-weight:600; margin-bottom:12px; }
+  .fd-pick{ display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; margin-bottom:12px; }
+  .fd-pick-sm{ grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); }
+  .fd-pick-btn{ min-height:64px; padding:12px; border-radius:14px; border:1.5px solid var(--border); background:var(--card-2); color:var(--text); font:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center; }
+  .fd-pick-btn b{ font-size:15px; }
+  .fd-pick-btn span{ font-size:12px; color:var(--muted); }
+  .fd-pick-btn.on{ border-color:var(--purple); background:var(--purple-tint); }
+  .fd-pick-btn:focus-visible, .fd-more:focus-visible{ outline:2px solid var(--purple-soft); outline-offset:2px; }
+  .fd-tag{ font-style:normal; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--green) 18%, transparent); color:var(--green-ink, var(--green)); }
+  .fd-summary{ margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--card-2); font-size:13px; line-height:1.8; }
+  .fd-adv{ margin-top:12px; }
+  .fd-adv summary{ cursor:pointer; color:var(--muted); font-size:14px; padding:8px 0; min-height:44px; display:flex; align-items:center; }
+  .fd-wiz-nav{ justify-content:space-between; }
+  .fd-wiz-nav .btn-primary{ flex:1; max-width:260px; margin-inline-start:auto; }
+  .fd-wiz-nav button[disabled]{ opacity:.45; cursor:not-allowed; }
+  .fd-facts{ display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); }
+  .fd-facts b{ color:var(--text); }
+  @media (max-width:600px){ #fdPayoutForm{ grid-template-columns:1fr 1fr; } #fdPayoutForm button{ grid-column:1/-1; width:100%; } }
 </style>
 </head>
 <body>
@@ -1823,7 +1873,7 @@
         <span class="sidebar-status-dot" id="sidebarSyncDot"></span>
         <span id="sidebarSyncText" data-i18n="sidebar.offline">غير متصل</span>
       </span>
-      <span id="sidebarVersionText">v94</span>
+      <span id="sidebarVersionText">v95</span>
     </div>
   </div>
 </aside>
@@ -2081,7 +2131,7 @@
   <!-- ===================== FUNDED ACCOUNTS ===================== -->
   <section class="view" id="view-funded">
     <div class="topbar">
-      <div><h1 data-i18n="fd.title">الحسابات الممولة</h1><p data-i18n="fd.subtitle">تابع تحديك، واعرف المتبقي من حدودك، وحجم صفقتك القادمة، وقرار اليوم</p><div class="fd-acc"><span data-i18n="fd.account">الحساب:</span> <b id="fdAccName"></b></div></div>
+      <div><h1 data-i18n="fd.title">الحسابات الممولة</h1><div class="fd-acc"><span data-i18n="fd.account">الحساب:</span> <b id="fdAccName"></b></div></div>
     </div>
     <div class="fd-tabs" id="fdTabs" role="tablist"></div>
     <div id="fdBody"></div>
@@ -3355,7 +3405,7 @@ const TRANSLATIONS = {
     'calc.warnMinLot': 'حجم اللوت الناتج أقل من الحد الأدنى المعتاد (0.01) — زد وقف الخسارة أو مبلغ المخاطرة.',
     'calc.warnHighRisk': 'نسبة المخاطرة أعلى من 3% من رأس المال — أعلى من الحد الموصى به عادة (1%-2%).',
 
-    'nav.funded': 'الحسابات الممولة', 'fd.title': 'الحسابات الممولة', 'fd.subtitle': 'تابع تحديك، واعرف المتبقي من حدودك، وحجم صفقتك القادمة، وقرار اليوم', 'fd.account': 'الحساب:',
+    'nav.funded': 'الحسابات الممولة', 'fd.title': 'الحسابات الممولة', 'fd.account': 'الحساب:',
     'pc.title': 'حاسبة المحترفين — خطة إدارة رأس المال',
     'pc.subtitle': 'قسّم رأس مالك إلى دورات منضبطة واحسب المخاطرة والهدف لكل صفقة تلقائياً',
     'pc.inputData': 'إعدادات الخطة', 'pc.capital': 'رأس المال ($)',
@@ -3663,7 +3713,7 @@ const TRANSLATIONS = {
     'calc.warnMinLot': 'The resulting lot size is below the usual minimum (0.01) — increase your stop loss or risk amount.',
     'calc.warnHighRisk': 'Risk is above 3% of your balance — higher than the usual recommendation (1%-2%).',
 
-    'nav.funded': 'Funded Accounts', 'fd.title': 'Funded Accounts', 'fd.subtitle': 'Track your challenge, limits left, next position size and today\'s decision', 'fd.account': 'Account:',
+    'nav.funded': 'Funded Accounts', 'fd.title': 'Funded Accounts', 'fd.account': 'Account:',
     'pc.title': 'Pro Calculator — Capital Management Plan',
     'pc.subtitle': 'Split your capital into disciplined cycles and auto-calculate the risk and target per trade',
     'pc.inputData': 'Plan Settings', 'pc.capital': 'Capital ($)',
@@ -9354,7 +9404,7 @@ try{
   if(saved && saved.firms && String(saved.version) >= String(FD_DEFAULT_RULES.version)) fdRules = saved;
 }catch(e){}
 
-let fdTab = 'track';
+let fdTab = 'home';
 let fdChat = [];
 let fdEditing = false;
 let fdCalc = { pair: 'EUR/USD', sl: 50, riskPct: null };
@@ -9701,141 +9751,218 @@ function fdRulesText(r){
     r.firmName+' '+r.name+' '+sizeLabel(r.size)+': targets '+r.phases.map(p=>p.target+'%').join('/')+', daily '+r.dailyPct+'%, max '+r.maxPct+'%, min days '+r.minDays+', leverage '+r.leverage+'.');
 }
 
-/* ------------------------------ rendering ------------------------------ */
-const TABS = () => [
-  ['track', L('المتابعة','Tracker')], ['calc', L('الحاسبة','Calculator')], ['ask', L('المساعد','Assistant')],
-  ['compare', L('المقارنة','Compare')], ['payouts', L('السحوبات','Payouts')], ['setup', L('الإعداد','Setup')],
-];
+/* ------------------------------ rendering ------------------------------
+   Kept deliberately simple: three tabs. "My account" opens on today's
+   decision and a two-field lot calculator; the details sit behind one
+   "More details" toggle. Setup is a three-step wizard with sensible
+   defaults; the risk settings are optional and folded away.
+   ----------------------------------------------------------------------- */
+const TABS = () => [ ['home', L('حسابي','My account')], ['ask', L('اسأل','Ask')], ['firms', L('الشركات','Firms')] ];
+let fdWiz = null;          // { step, firmId, programId, size, phase, phaseStart, adv:{...} } while setting up
+let fdDetailsOpen = false;
 
 function renderFunded(){
   const view = document.getElementById('view-funded'); if(!view) return;
   const acc = fdAcc();
-  const tabsEl = document.getElementById('fdTabs');
-  const linked = !!(acc && acc.funded && acc.funded.rules);
-  if(!linked && ['track','calc','payouts'].includes(fdTab)) fdTab = 'setup';
-  tabsEl.innerHTML = TABS().map(([k, label]) => `<button type="button" role="tab" class="fd-tab${fdTab===k?' active':''}" data-fdtab="${k}" aria-selected="${fdTab===k}">${label}</button>`).join('');
+  document.getElementById('fdTabs').innerHTML = TABS().map(([k, label]) =>
+    `<button type="button" role="tab" class="fd-tab${fdTab===k?' active':''}" data-fdtab="${k}" aria-selected="${fdTab===k}">${label}</button>`).join('');
   document.getElementById('fdAccName').textContent = acc ? acc.name : '';
-  const body = document.getElementById('fdBody');
-  let html = fdUpdateBanner(acc);
-  if(fdTab === 'track') html += fdTrackHTML(acc);
-  else if(fdTab === 'calc') html += fdCalcHTML(acc);
-  else if(fdTab === 'ask') html += fdAskHTML(acc);
-  else if(fdTab === 'compare') html += fdCompareHTML(acc);
-  else if(fdTab === 'payouts') html += fdPayoutsHTML(acc);
-  else html += fdSetupHTML(acc);
-  body.innerHTML = html;
-  if(fdTab === 'setup') fdSetupWire(acc);
+  const linked = !!(acc && acc.funded && acc.funded.rules);
+  let html = '';
+  if(fdTab === 'home') html = (fdWiz || !linked) ? fdWizardHTML(acc) : fdUpdateBanner(acc) + fdHomeHTML(acc);
+  else if(fdTab === 'ask') html = fdAskHTML(acc);
+  else html = fdFirmsHTML(acc);
+  document.getElementById('fdBody').innerHTML = html;
   if(fdTab === 'ask'){ const log = document.getElementById('fdChatLog'); if(log) log.scrollTop = log.scrollHeight; }
 }
 
 function fdUpdateBanner(acc){
-  if(!acc || !acc.funded || !acc.funded.rules) return '';
   const latest = fdResolve(acc.funded.programId, acc.funded.rules.size);
-  if(!latest) return '';
-  if(acc.funded.dismissedVersion === fdRules.version) return '';
+  if(!latest || acc.funded.dismissedVersion === fdRules.version) return '';
   const diff = fdRuleDiff(acc.funded.rules, latest);
   if(!diff.length) return '';
   return `<div class="fd-banner">
-    <div class="fd-banner-title">${L('قوانين برنامجك تغيّرت في آخر تحديث','Your program rules changed')}</div>
+    <div class="fd-banner-title">${L('قوانين برنامجك تغيّرت','Your program rules changed')}</div>
     <ul>${diff.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
-    <div class="fd-banner-sub">${L('الشركات غالباً تُبقي الشروط القديمة للحسابات المشتراة قبل التغيير. طبّق الجديدة فقط إذا كان حسابك يخضع لها.','Firms usually keep old terms for accounts bought earlier. Apply only if yours follows the new ones.')}</div>
-    <div class="fd-row-btns"><button class="btn-primary" type="button" data-fdact="applyRules">${L('طبّق القوانين الجديدة','Apply new rules')}</button>
-    <button class="btn-ghost" type="button" data-fdact="keepRules">${L('أبقِ قوانين حسابي','Keep my rules')}</button></div></div>`;
+    <div class="fd-banner-sub">${L('إذا اشتريت حسابك قبل التغيير فغالباً تبقى قوانينك القديمة.','If you bought before the change, your old rules usually stay.')}</div>
+    <div class="fd-row-btns"><button class="btn-primary" type="button" data-fdact="applyRules">${L('طبّق الجديدة','Apply new')}</button>
+    <button class="btn-ghost" type="button" data-fdact="keepRules">${L('أبقِ قوانيني','Keep mine')}</button></div></div>`;
 }
 
-function fdMeter(label, value, sub, ratio, tone){
-  return `<div class="fd-meter fd-${tone}">
-    <div class="fd-meter-top"><span>${label}</span><strong>${value}</strong></div>
+function fdBar(label, value, sub, ratio, tone){
+  return `<div class="fd-line fd-${tone}">
+    <div class="fd-line-top"><span>${label}</span><strong>${value}</strong></div>
     <div class="fd-bar"><i style="width:${clamp(ratio*100,0,100).toFixed(1)}%"></i></div>
-    <div class="fd-meter-sub">${sub}</div></div>`;
+    ${sub ? `<div class="fd-line-sub">${sub}</div>` : ''}</div>`;
 }
 function fdTone(ratio){ return ratio <= 0.25 ? 'bad' : ratio <= 0.5 ? 'warn' : 'ok'; }
 
-function fdTrackHTML(acc){
+function fdHomeHTML(acc){
   const r = acc.funded.rules, c = fdCompute(acc), dec = fdDecisions(acc, c);
-  const dRatio = c.dailyRoom / c.dailyAmt, mRatio = c.maxRoom / c.maxAmt;
-  const status = c.breached ? ['bad', L('تجاوز حد','Breached')] : c.passed ? ['ok', L('اجتاز المرحلة','Passed')] : ['info', fdPhaseName(c.phase)];
-  const tRatio = c.targetAmt ? c.progress / c.targetAmt : 0;
+  const main = dec[0], rest = dec.slice(1).filter(d => d.level !== 'info');
+  const canTrade = !c.breached && c.dailyRoom >= c.riskAmt;
+  const risk = c.safeRisk;
+  const lots = fdLots(risk, fdCalc.sl, fdCalc.pair);
+  const pairs = Object.keys(PAIRS).map(p => `<option value="${esc(p)}"${p===fdCalc.pair?' selected':''}>${esc(p)}</option>`).join('');
+  const dRatio = c.dailyRoom / c.dailyAmt, mRatio = c.maxRoom / c.maxAmt, tRatio = c.targetAmt ? c.progress / c.targetAmt : 0;
+  const share = acc.funded.split || r.split.base;
   return `
-  <div class="panel fd-head">
-    <div class="fd-head-main">
-      <div class="fd-firm">${esc(r.firmName)} · ${esc(r.name)}</div>
-      <div class="fd-size">${money(c.size)} <span class="fd-pill fd-pill-${status[0]}">${status[1]}</span></div>
-      <div class="fd-head-sub">${L('الرصيد','Balance')} <b>${money(c.balance,2)}</b> · ${L('القيمة','Equity')} <b>${money(c.equity,2)}</b>${c.floating?` · ${L('عائم','Floating')} ${money(c.floating,2)}`:''}</div>
+  <div class="fd-hero fd-hero-${main.level}">
+    <div class="fd-hero-kicker">${esc(r.firmName)} · ${sizeLabel(c.size)} · ${fdPhaseName(c.phase)}</div>
+    <div class="fd-hero-title">${esc(main.title)}</div>
+    ${main.body ? `<div class="fd-hero-body">${esc(main.body)}</div>` : ''}
+  </div>
+
+  <div class="panel fd-quick">
+    <div class="fd-quick-head">
+      <span>${L('صفقتك القادمة','Your next trade')}</span>
+      <span class="fd-muted">${L('مخاطرة','Risk')} <b>${money(risk)}</b> (${pct(risk/c.size*100,2)})</span>
     </div>
-    <div class="fd-head-risk"><span>${L('مخاطرة الصفقة القادمة','Next trade risk')}</span><strong>${money(c.safeRisk)}</strong><em>${pct(c.safeRisk/c.size*100,2)}</em></div>
-  </div>
-  <div class="fd-meters">
-    ${fdMeter(L('المتبقي اليوم','Daily room'), money(c.dailyRoom), L('الحد ','Limit ')+r.dailyPct+'% = '+money(c.dailyAmt)+' · '+L('اليوم ','Today ')+money(c.todayPL), dRatio, fdTone(dRatio))}
-    ${fdMeter(L('المتبقي للحد الأقصى','Max loss room'), money(c.maxRoom), L('أدنى قيمة ','Floor ')+money(c.maxFloor)+(r.maxType==='eod_trailing'?L(' (متحرك)',' (trailing)'):''), mRatio, fdTone(mRatio))}
-    ${c.phase !== 'funded' ? fdMeter(L('التقدم نحو الهدف','Target progress'), pct(tRatio*100,0), money(c.progress)+' / '+money(c.targetAmt)+(c.weeksToTarget!=null && !c.targetHit?L(' · ~',' · ~')+num(c.weeksToTarget,1)+L(' أسبوع',' wk'):''), tRatio, tRatio>=1?'ok':'info') : fdMeter(L('ربح الحساب الممول','Funded profit'), money(c.closedPL), L('حصتك ≈ ','Your share ≈ ')+money(Math.max(0,c.closedPL)*(acc.funded.split||r.split.base)/100), 1, 'ok')}
-    ${c.daysNeed ? fdMeter(r.minDaysType==='profitable'?L('الأيام الرابحة','Profitable days'):L('أيام التداول','Trading days'), c.daysDone+' / '+c.daysNeed, r.minDaysType==='profitable'?L('يوم رابح = ربح ≥ ','Day ≥ ')+money(c.profDayMin):L('يوم فيه صفقة واحدة على الأقل','Any day with a trade'), c.daysDone/c.daysNeed, c.daysDone>=c.daysNeed?'ok':'info') : ''}
-  </div>
-  <div class="panel">
-    <div class="fd-sec-title">${L('قرارات اليوم','Today\'s decisions')}</div>
-    <div class="fd-decisions">${dec.map(d => `<div class="fd-dec fd-dec-${d.level}"><div class="fd-dec-t">${esc(d.title)}</div>${d.body?`<div class="fd-dec-b">${esc(d.body)}</div>`:''}</div>`).join('')}</div>
-  </div>
-  <div class="panel">
-    <div class="fd-sec-title">${L('العائم الآن','Floating P/L now')}</div>
-    <div class="fd-float">
-      <select id="fdFloatMode" data-fdinput="floatMode">
-        <option value="auto"${acc.funded.floatMode!=='manual'?' selected':''}>${L('تلقائي من الصفقات المفتوحة','Auto from open positions')} (${money(c.autoFloat,2)})</option>
-        <option value="manual"${acc.funded.floatMode==='manual'?' selected':''}>${L('أكتبه يدوياً','Enter manually')}</option>
-      </select>
-      ${acc.funded.floatMode==='manual'?`<input type="number" step="0.01" data-fdinput="floatingPL" value="${Number(acc.funded.floatingPL)||0}" aria-label="${L('العائم','Floating')}">`:''}
+    ${canTrade ? `
+    <div class="fd-quick-row">
+      <label>${L('الزوج','Pair')}<select data-fdcalc="pair">${pairs}</select></label>
+      <label>${L('وقف الخسارة (نقاط)','Stop (pips)')}<input type="number" inputmode="decimal" min="1" step="1" data-fdcalc="sl" value="${fdCalc.sl}"></label>
     </div>
-    <div class="fd-note">${L('الحدود تُحسب على القيمة (الرصيد + العائم). الصفقات المغلقة تُؤخذ من سجل هذا الحساب منذ ','Limits use equity (balance + floating). Closed trades come from this account\'s journal since ')}${esc(c.start)}.</div>
+    <div class="fd-quick-lots"><span>${L('حجم اللوت','Lot size')}</span><strong>${num(lots)}</strong></div>
+    <div class="fd-quick-rr">${L('لو ربحت: ','If it wins: ')}<b>1:2 = +${money(risk*2)}</b> · <b>1:3 = +${money(risk*3)}</b></div>`
+    : `<div class="fd-quick-stop">${L('لا صفقات جديدة اليوم. حدّك اليومي لا يتحمل خسارة أخرى.','No new trades today — your daily limit can\'t take another loss.')}</div>`}
+  </div>
+
+  <div class="panel fd-lines">
+    ${fdBar(L('متبقي لك اليوم','Left today'), money(c.dailyRoom), '', dRatio, fdTone(dRatio))}
+    ${fdBar(L('متبقي حتى خسارة الحساب','Left before losing the account'), money(c.maxRoom), '', mRatio, fdTone(mRatio))}
+    ${c.phase !== 'funded'
+      ? fdBar(L('الهدف','Target'), money(c.progress) + ' / ' + money(c.targetAmt), c.daysNeed ? L((r.minDaysType==='profitable'?'أيام رابحة ':'أيام تداول ')+c.daysDone+' من '+c.daysNeed, 'Days '+c.daysDone+'/'+c.daysNeed) : '', tRatio, tRatio >= 1 ? 'ok' : 'info')
+      : fdBar(L('ربحك في الحساب الممول','Funded profit'), money(c.closedPL), L('حصتك ≈ ','Your share ≈ ') + money(Math.max(0, c.closedPL) * share / 100) + (c.payoutDue > 0 ? L(' · السحب بعد '+fdDays(c.payoutDue),' · payout in '+c.payoutDue+'d') : c.closedPL > 0 ? L(' · يمكنك السحب الآن',' · payout available') : ''), 1, 'ok')}
+  </div>
+
+  ${rest.length ? `<div class="panel"><div class="fd-sec-title">${L('تنبيهات أخرى','Other alerts')}</div>
+    ${rest.map(d => `<div class="fd-dec fd-dec-${d.level}"><div class="fd-dec-t">${esc(d.title)}</div>${d.body?`<div class="fd-dec-b">${esc(d.body)}</div>`:''}</div>`).join('')}</div>` : ''}
+
+  <button type="button" class="fd-more" data-fdact="toggleDetails" aria-expanded="${fdDetailsOpen}">${fdDetailsOpen ? L('إخفاء التفاصيل ▲','Hide details ▲') : L('تفاصيل أكثر ▼','More details ▼')}</button>
+  ${fdDetailsOpen ? fdDetailsHTML(acc, c) : ''}`;
+}
+
+function fdDetailsHTML(acc, c){
+  const r = acc.funded.rules, cfg = acc.funded;
+  const share = cfg.split || r.split.base;
+  const list = (cfg.payouts || []).slice().sort((a,b) => a.date < b.date ? 1 : -1);
+  const total = list.reduce((s,p) => s + (Number(p.amount)||0), 0);
+  return `
+  <div class="panel">
+    <div class="fd-kv">
+      <div><span>${L('الرصيد','Balance')}</span><b>${money(c.balance,2)}</b></div>
+      <div><span>${L('العائم','Floating')}</span><b>${money(c.floating,2)}</b></div>
+      <div><span>${L('ربح/خسارة اليوم','Today')}</span><b>${money(c.todayPL,2)}</b></div>
+      <div><span>${L('أدنى قيمة مسموحة','Lowest allowed')}</span><b>${money(Math.max(c.dailyFloor, c.maxFloor),0)}</b></div>
+    </div>
+    <label class="fd-inline">${L('العائم يُحسب','Floating P/L from')}
+      <select data-fdinput="floatMode">
+        <option value="auto"${cfg.floatMode!=='manual'?' selected':''}>${L('تلقائياً من صفقاتي المفتوحة','My open positions')}</option>
+        <option value="manual"${cfg.floatMode==='manual'?' selected':''}>${L('أكتبه بنفسي','I\'ll type it')}</option>
+      </select></label>
+    ${cfg.floatMode==='manual' ? `<label class="fd-inline">${L('العائم الآن ($)','Floating now ($)')}<input type="number" inputmode="decimal" step="0.01" data-fdinput="floatingPL" value="${Number(cfg.floatingPL)||0}"></label>` : ''}
   </div>
   <div class="panel">
     <div class="fd-sec-title">${L('قوانين حسابك','Your rules')}</div>
     <pre class="fd-rules">${esc(fdRulesText(r))}</pre>
+  </div>
+  ${c.phase === 'funded' ? `
+  <div class="panel">
+    <div class="fd-sec-title">${L('سحوباتك','Your payouts')}</div>
+    <form class="fd-quick-row" id="fdPayoutForm">
+      <label>${L('المبلغ المستلم ($)','Received ($)')}<input type="number" inputmode="decimal" name="amount" min="0" step="0.01" required></label>
+      <label>${L('التاريخ','Date')}<input type="date" name="date" value="${todayKey()}" required></label>
+      <button class="btn-primary" type="submit">${L('أضف','Add')}</button>
+    </form>
+    <div class="fd-payouts">${list.map(p => `<div class="fd-payout"><span>${esc(p.date)}</span><b>${money(p.amount,2)}</b><button type="button" class="btn-ghost fd-x" data-fddelpay="${esc(p.id)}" aria-label="${L('حذف','Delete')}">✕</button></div>`).join('')}</div>
+    <div class="fd-muted">${L('المجموع ','Total ')}<b>${money(total,2)}</b> ≈ ${num(total * (fdRules.fx.USD_OMR||0.3845),1)} ${L('ر.ع','OMR')} · ${L('نسبتك ','Split ')}${share}%</div>
+  </div>` : ''}
+  <div class="fd-row-btns">
+    <button class="btn-primary" type="button" data-fdact="nextPhase">${c.phase === 'funded' ? L('بدأت تحدياً جديداً','Started a new challenge') : L('اجتزت المرحلة ✓','I passed this phase ✓')}</button>
+    <button class="btn-ghost" type="button" data-fdact="edit">${L('تعديل الإعداد','Edit setup')}</button>
+    <button class="btn-ghost" type="button" data-fdact="unlink">${L('إلغاء الربط','Unlink')}</button>
   </div>`;
 }
 
-function fdCalcHTML(acc){
-  const r = acc.funded.rules, c = fdCompute(acc);
-  const riskPct = fdCalc.riskPct != null ? fdCalc.riskPct : +(c.safeRisk / c.size * 100).toFixed(2);
-  const riskAmt = c.size * riskPct / 100;
-  const lots = fdLots(riskAmt, fdCalc.sl, fdCalc.pair);
-  const warns = [];
-  if(riskAmt > c.dailyRoom) warns.push(L('هذه المخاطرة أكبر من المتبقي اليومي ('+money(c.dailyRoom)+'): خسارتها تكسر الحد اليومي.','Exceeds daily room.'));
-  else if(riskAmt > c.dailyRoom * 0.8) warns.push(L('قريبة جداً من المتبقي اليومي.','Very close to daily room.'));
-  if(riskAmt > c.maxRoom) warns.push(L('أكبر من المتبقي للحد الأقصى: خسارتها تنهي الحساب.','Exceeds max loss room.'));
-  if(r.perTradeCapPct && c.phase === 'funded' && riskPct > r.perTradeCapPct) warns.push(L('تتجاوز حد الشركة للصفقة ('+r.perTradeCapPct+'%).','Above firm per-trade cap.'));
-  if(riskPct > 2) warns.push(L('أعلى من 2% للصفقة: خطر سلسلة الخسائر كبير في التحديات.','Above 2% per trade is risky.'));
-  const pairs = Object.keys(PAIRS).map(p => `<option value="${esc(p)}"${p===fdCalc.pair?' selected':''}>${esc(p)}</option>`).join('');
-  const rr = [1,2,3].map(k => {
-    const gain = riskAmt * k;
-    const prog = c.targetAmt ? gain / c.targetAmt * 100 : 0;
-    return `<div class="fd-rr"><span>1:${k}</span><b>+${money(gain)}</b>${c.phase!=='funded'?`<em>${pct(prog,0)} ${L('من الهدف','of target')}</em>`:''}</div>`;
-  }).join('');
-  return `
-  <div class="panel">
-    <div class="fd-sec-title">${L('حاسبة اللوت للحساب الممول','Funded lot calculator')}</div>
-    <div class="fd-grid">
-      <label>${L('الزوج','Pair')}<select data-fdcalc="pair">${pairs}</select></label>
-      <label>${L('وقف الخسارة (نقاط)','Stop loss (pips)')}<input type="number" min="1" step="1" data-fdcalc="sl" value="${fdCalc.sl}"></label>
-      <label>${L('المخاطرة %','Risk %')}<input type="number" min="0.05" step="0.05" data-fdcalc="riskPct" value="${riskPct}"></label>
+/* ---- setup wizard: firm → size → phase ---- */
+function fdRecommendedProgram(firm){
+  // swing-friendly first: weekend holding allowed after funding
+  return (firm.programs.find(p => p.weekend && p.weekend.funded) || firm.programs[0]).id;
+}
+function fdWizardHTML(acc){
+  if(!acc) return `<div class="panel">${L('أنشئ حساباً أولاً من الإعدادات.','Create an account in Settings first.')}</div>`;
+  if(!fdWiz){
+    const cfg = acc.funded || {};
+    fdWiz = { step: 1, firmId: cfg.firmId || null, programId: cfg.programId || null, size: cfg.rules ? cfg.rules.size : null,
+      phase: cfg.phase || 'p1', phaseStart: cfg.phaseStart || todayKey(),
+      adv: { riskPct: cfg.riskPct || 1, boostPct: cfg.boostPct || 1.5, boostAfterPct: cfg.boostAfterPct || 3, winRate: cfg.winRate || 65, avgRR: cfg.avgRR || 2, tradesPerWeek: cfg.tradesPerWeek || 1.5 } };
+  }
+  const w = fdWiz, editing = !!(acc.funded && acc.funded.rules);
+  const steps = `<div class="fd-steps">${[1,2,3].map(n => `<span class="${n===w.step?'on':n<w.step?'done':''}">${n}</span>`).join('<i></i>')}</div>`;
+  let inner = '';
+  if(w.step === 1){
+    inner = `<div class="fd-wiz-q">${L('مع أي شركة تحديك؟','Which firm is your challenge with?')}</div>
+      <div class="fd-pick">${fdRules.firms.map(f => {
+        const swing = f.programs.some(p => p.weekend && p.weekend.funded && p.news && p.news.funded === 'allowed');
+        return `<button type="button" class="fd-pick-btn${w.firmId===f.id?' on':''}" data-fdwiz="firm" data-v="${f.id}">
+          <b>${esc(f.name)}</b><span class="fd-stars">${'★'.repeat(f.trust)}${'☆'.repeat(5-f.trust)}</span>
+          ${swing ? `<em class="fd-tag">${L('مناسبة للسوينغ','Swing-friendly')}</em>` : ''}</button>`; }).join('')}</div>`;
+  } else if(w.step === 2){
+    const firm = fdFirm(w.firmId);
+    if(!w.programId || !firm.programs.some(p => p.id === w.programId)) w.programId = fdRecommendedProgram(firm);
+    const prog = fdProgram(w.programId).program;
+    if(!prog.sizes.some(s => s.size === w.size)) w.size = (prog.sizes.find(s => s.size === 100000) || prog.sizes[prog.sizes.length-1]).size;
+    inner = `<div class="fd-wiz-q">${L('أي نوع وحجم؟','Which type and size?')}</div>
+      ${firm.programs.length > 1 ? `<div class="fd-pick fd-pick-sm">${firm.programs.map(p => `<button type="button" class="fd-pick-btn${w.programId===p.id?' on':''}" data-fdwiz="program" data-v="${p.id}"><b dir="ltr">${esc(p.name)}</b>${p.id===fdRecommendedProgram(firm)?`<em class="fd-tag">${L('مقترح لك','Suggested')}</em>`:''}</button>`).join('')}</div>` : ''}
+      <div class="fd-pick fd-pick-sm">${prog.sizes.map(s => `<button type="button" class="fd-pick-btn${w.size===s.size?' on':''}" data-fdwiz="size" data-v="${s.size}"><b>${sizeLabel(s.size)}</b><span>${num(fdToOMR(s.price, prog.currency),0)} ${L('ر.ع','OMR')}</span></button>`).join('')}</div>`;
+  } else {
+    const prog = fdProgram(w.programId).program;
+    const r = fdResolve(w.programId, w.size);
+    inner = `<div class="fd-wiz-q">${L('أين أنت الآن؟','Where are you now?')}</div>
+      <div class="fd-pick fd-pick-sm">${prog.phases.map(p => `<button type="button" class="fd-pick-btn${w.phase===p.key?' on':''}" data-fdwiz="phase" data-v="${p.key}"><b>${fdPhaseName(p.key)}</b><span>${L('هدف ','Target ')}${p.target}%</span></button>`).join('')}
+        <button type="button" class="fd-pick-btn${w.phase==='funded'?' on':''}" data-fdwiz="phase" data-v="funded"><b>${fdPhaseName('funded')}</b><span>${L('بلا هدف','No target')}</span></button></div>
+      <label class="fd-inline">${L('بدأت هذه المرحلة يوم','This phase started on')}<input type="date" data-fdwiz-input="phaseStart" value="${esc(w.phaseStart)}"></label>
+      <div class="fd-summary"><bdi>${esc(r.firmName)} ${esc(r.name)}</bdi> · ${sizeLabel(r.size)}<br>${L('خسارة يومية ','Daily ')}${r.dailyPct}% · ${L('قصوى ','Max ')}${r.maxPct}% · ${L('عطلة بعد التمويل: ','Weekend funded: ')}${r.weekend.funded?L('مسموح','yes'):L('ممنوع','no')}</div>
+      <details class="fd-adv"><summary>${L('إعدادات المخاطرة (اختياري)','Risk settings (optional)')}</summary>
+        <div class="fd-grid">
+          <label>${L('المخاطرة في البداية %','Starting risk %')}<input type="number" inputmode="decimal" step="0.05" data-fdwiz-adv="riskPct" value="${w.adv.riskPct}"></label>
+          <label>${L('المخاطرة بعد هامش الأمان %','Risk after cushion %')}<input type="number" inputmode="decimal" step="0.05" data-fdwiz-adv="boostPct" value="${w.adv.boostPct}"></label>
+          <label>${L('ارفعها بعد ربح %','Raise after gain %')}<input type="number" inputmode="decimal" step="0.5" data-fdwiz-adv="boostAfterPct" value="${w.adv.boostAfterPct}"></label>
+          <label>${L('نسبة نجاحك %','Win rate %')}<input type="number" inputmode="decimal" step="1" data-fdwiz-adv="winRate" value="${w.adv.winRate}"></label>
+          <label>${L('متوسط العائد (1:؟)','Average R:R')}<input type="number" inputmode="decimal" step="0.1" data-fdwiz-adv="avgRR" value="${w.adv.avgRR}"></label>
+          <label>${L('صفقاتك في الأسبوع','Trades per week')}<input type="number" inputmode="decimal" step="0.5" data-fdwiz-adv="tradesPerWeek" value="${w.adv.tradesPerWeek}"></label>
+        </div></details>`;
+  }
+  const canNext = (w.step === 1 && w.firmId) || (w.step === 2 && w.size) || w.step === 3;
+  return `<div class="panel fd-wiz">
+    ${!editing && w.step === 1 ? `<div class="fd-wiz-intro">${L('اربط حساب «','Link «')}${esc(acc.name)}${L('» بتحديك في 3 خطوات، وسيحسب لك التطبيق حدودك وحجم صفقاتك كل يوم.','» to your challenge in 3 steps.')}</div>` : ''}
+    ${steps}${inner}
+    <div class="fd-row-btns fd-wiz-nav">
+      ${w.step > 1 ? `<button class="btn-ghost" type="button" data-fdact="wizBack">${L('رجوع','Back')}</button>` : editing ? `<button class="btn-ghost" type="button" data-fdact="wizCancel">${L('إلغاء','Cancel')}</button>` : ''}
+      <button class="btn-primary" type="button" data-fdact="${w.step === 3 ? 'wizDone' : 'wizNext'}"${canNext?'':' disabled'}>${w.step === 3 ? L('ابدأ','Start') : L('التالي','Next')}</button>
     </div>
-    <div class="fd-calc-out">
-      <div><span>${L('المخاطرة','Risk')}</span><strong>${money(riskAmt,2)}</strong></div>
-      <div class="fd-calc-lots"><span>${L('حجم اللوت','Lot size')}</span><strong>${num(lots)}</strong></div>
-      <div><span>${L('قيمة النقطة / لوت','Pip value / lot')}</span><strong>$${num(fdPipValue(fdCalc.pair))}</strong></div>
-    </div>
-    <div class="fd-rrs">${rr}</div>
-    <div class="fd-after">${L('إن خسرت هذه الصفقة: يبقى اليوم ','If this trade loses: daily room ')}<b>${money(c.dailyRoom - riskAmt)}</b>${L(' وحتى الحد الأقصى ',' and max room ')}<b>${money(c.maxRoom - riskAmt)}</b>.</div>
-    ${warns.map(w => `<div class="fd-dec fd-dec-warn"><div class="fd-dec-t">${esc(w)}</div></div>`).join('')}
-    <div class="fd-row-btns"><button class="btn-ghost" type="button" data-fdact="calcSuggested">${L('استخدم المخاطرة المقترحة','Use suggested risk')} (${pct(c.safeRisk/c.size*100,2)})</button></div>
-    <div class="fd-note">${L('قيم النقطة تقريبية لحساب بالدولار، نفس جدول حاسبة المخاطر في التطبيق. للذهب: النقطة هنا = 0.01 من السعر (قيمتها 1$ للوت)، فوقف 5$ في السعر = 500 نقطة.','Approximate pip values for a USD account.')}</div>
+    ${!editing && w.step === 1 ? `<div class="fd-note">${L('نصيحة: خصّص حساباً في التطبيق لكل تحدٍ، وسجّل صفقاته فيه.','Tip: use one app account per challenge.')}</div>` : ''}
   </div>`;
+}
+function fdWizardFinish(acc){
+  const w = fdWiz, cfg = acc.funded || {};
+  const keepRules = cfg.rules && cfg.programId === w.programId && cfg.rules.size === w.size;
+  acc.funded = Object.assign({}, cfg, w.adv, {
+    firmId: w.firmId, programId: w.programId, phase: w.phase, phaseStart: w.phaseStart,
+    rules: keepRules ? cfg.rules : fdResolve(w.programId, w.size), rulesVersion: keepRules ? cfg.rulesVersion : fdRules.version,
+    payouts: cfg.payouts || [], floatMode: cfg.floatMode || 'auto',
+  });
+  if(!keepRules) acc.funded.split = acc.funded.rules.split.base;
+  fdWiz = null; fdSave(); renderFunded();
+  if(typeof showToast === 'function') showToast(L('جاهز! هذه متابعة تحديك','Ready!'));
 }
 
 function fdAskHTML(acc){
-  const chips = [L('كم بقي لي اليوم؟','Daily room?'), L('هل أدخل صفقة؟','Should I enter?'), L('كم لوت على EURUSD بوقف 50 نقطة؟','Lots EURUSD 50 pips?'),
-    L('كم باقي للهدف؟','Target left?'), L('متى أسحب؟','Payout?'), L('قاعدة الأخبار؟','News rule?'), L('هل أبقي الصفقة في العطلة؟','Weekend hold?'),
-    L('كم سعر حساب 100 ألف؟','Price 100K?'), L('قارن الشركات','Compare firms'), L('ما قوانين حسابي؟','My rules?')];
+  const chips = [L('هل أدخل صفقة؟','Should I enter?'), L('كم بقي لي اليوم؟','Left today?'), L('كم لوت على EURUSD بوقف 50 نقطة؟','Lots EURUSD 50 pips?'),
+    L('كم باقي للهدف؟','Target left?'), L('متى أسحب؟','Payout?'), L('هل أبقي الصفقة في العطلة؟','Weekend hold?'), L('قاعدة الأخبار؟','News rule?'), L('قارن الشركات','Compare firms')];
   const log = fdChat.length ? fdChat.map(m => `<div class="fd-msg fd-msg-${m.who}">${esc(m.text).replace(/\n/g,'<br>')}</div>`).join('')
-    : `<div class="fd-msg fd-msg-bot">${L('أهلاً! أنا مساعد حسابك الممول. أجيب من قوانين شركتك وأرقام حسابك، وأعمل بدون إنترنت. اسألني أو اضغط سؤالاً جاهزاً.','Hi! I answer from your firm rules and account numbers, offline.')}</div>`;
+    : `<div class="fd-msg fd-msg-bot">${L('اسألني عن حسابك الممول، أو اضغط سؤالاً جاهزاً.','Ask about your funded account, or tap a question.')}</div>`;
   return `
   <div class="panel fd-chat">
     <div class="fd-chat-log" id="fdChatLog" aria-live="polite">${log}</div>
@@ -9847,164 +9974,41 @@ function fdAskHTML(acc){
   </div>`;
 }
 
-function fdCompareHTML(acc){
+function fdFirmsHTML(acc){
   const sizes = [5000, 10000, 25000, 50000, 100000, 200000];
   const rows = [];
   fdRules.firms.forEach(f => f.programs.forEach(p => {
     const s = p.sizes.find(x => x.size === fdPriceSize) || (fdPriceSize === 5000 ? p.sizes.find(x => x.size === 6000) : null);
-    if(!s) return;
-    const r = fdResolve(p.id, s.size);
-    rows.push({ f, p, r, s });
+    if(s) rows.push({ f, p, r: fdResolve(p.id, s.size), s });
   }));
   rows.sort((a,b) => b.f.trust - a.f.trust || fdToOMR(a.s.price, a.p.currency) - fdToOMR(b.s.price, b.p.currency));
-  const yes = L('نعم','Yes'), no = L('لا','No');
-  const stars = n => '★'.repeat(n) + '☆'.repeat(5-n);
+  const yesNo = v => v ? `<span class="fd-yes">✓</span>` : `<span class="fd-no">✕</span>`;
   return `
   <div class="panel">
-    <div class="fd-sec-title">${L('مقارنة الشركات الموثوقة','Reliable firms compared')}</div>
+    <div class="fd-sec-title">${L('اختر حجم الحساب','Pick an account size')}</div>
     <div class="fd-size-chips">${sizes.map(s => `<button type="button" class="fd-chip${s===fdPriceSize?' active':''}" data-fdsize="${s}">${sizeLabel(s)}</button>`).join('')}</div>
     <div class="fd-cards">${rows.map(({f,p,r,s}) => `
       <div class="fd-card">
-        <div class="fd-card-head"><div><b>${esc(f.name)}</b> <span>${esc(p.name)}</span>${s.size!==fdPriceSize?` <span class="fd-muted">(${sizeLabel(s.size)})</span>`:''}</div><span class="fd-stars" title="${esc(f.trustNote)}">${stars(f.trust)}</span></div>
-        <div class="fd-price"><strong>${num(fdToOMR(s.price, p.currency),1)} ${L('ر.ع','OMR')}</strong><span>${num(s.price)} ${p.currency}</span></div>
-        <dl class="fd-dl">
-          <dt>${L('الأهداف','Targets')}</dt><dd>${r.phases.map(x=>x.target+'%').join(' + ')}</dd>
-          <dt>${L('يومي / أقصى','Daily / Max')}</dt><dd>${r.dailyPct}% / ${r.maxPct}%${r.maxType!=='static'?L(' متحرك',' trail'):''}</dd>
-          <dt>${L('أقل أيام','Min days')}</dt><dd>${r.minDays}${r.minDaysType==='profitable'?L(' رابحة',' profitable'):''}</dd>
-          <dt>${L('الرافعة','Leverage')}</dt><dd>${esc(r.leverage)}</dd>
-          <dt>${L('العطلة بعد التمويل','Weekend (funded)')}</dt><dd class="${r.weekend.funded?'fd-yes':'fd-no'}">${r.weekend.funded?yes:no}</dd>
-          <dt>${L('الأخبار بعد التمويل','News (funded)')}</dt><dd class="${r.news.funded==='allowed'?'fd-yes':'fd-no'}">${r.news.funded==='allowed'?yes:r.news.funded==='partial'?L('جزئي','Partial'):L('قيود','Limited')}</dd>
-          <dt>${L('الأرباح','Split')}</dt><dd>${r.split.base}%${r.split.max>r.split.base?' → '+r.split.max+'%':''}</dd>
-          <dt>${L('أول سحب','First payout')}</dt><dd>${L(fdDays(r.payout.firstDays), r.payout.firstDays+' days')}${r.payout.cap?' · '+L('حد ','cap ')+money(r.payout.cap):''}</dd>
-        </dl>
-        <div class="fd-card-note">${esc(f.trustNote)}</div>
+        <div class="fd-card-head"><div><b>${esc(f.name)}</b> <span dir="ltr">${esc(p.name)}</span></div><span class="fd-stars" title="${esc(f.trustNote)}">${'★'.repeat(f.trust)}${'☆'.repeat(5-f.trust)}</span></div>
+        <div class="fd-price"><strong>${num(fdToOMR(s.price, p.currency),0)} ${L('ر.ع','OMR')}</strong><span>${num(s.price)} ${p.currency}${s.size!==fdPriceSize?' · '+sizeLabel(s.size):''}</span></div>
+        <div class="fd-facts">
+          <span>${L('الهدف ','Target ')}<b>${r.phases.map(x=>x.target+'%').join(' + ')}</b></span>
+          <span>${L('يومي ','Daily ')}<b>${r.dailyPct}%</b> · ${L('أقصى ','Max ')}<b>${r.maxPct}%</b></span>
+          <span>${yesNo(r.weekend.funded)} ${L('العطلة بعد التمويل','Weekend when funded')}</span>
+          <span>${yesNo(r.news.funded==='allowed')} ${L('الأخبار بعد التمويل','News when funded')}</span>
+          <span>${L('أرباحك ','Split ')}<b>${r.split.base}%${r.split.max>r.split.base?'–'+r.split.max+'%':''}</b></span>
+        </div>
       </div>`).join('')}</div>
-    <div class="fd-note">${L('آخر تحقق من القوانين: ','Rules last verified: ')}<b>${esc(fdRules.verifiedAt)}</b> · ${L('سعر الصرف: 1$ = ','FX: $1 = ')}${fdRules.fx.USD_OMR} ${L('ر.ع، 1€ = ','OMR, €1 = ')}${fdRules.fx.EUR_OMR} ${L('ر.ع','OMR')}</div>
-    <div class="fd-row-btns"><button class="btn-primary" type="button" data-fdact="updateRules">${L('تحديث القوانين','Update rules')}</button></div>
+    <div class="fd-note">${L('محدّثة في ','Verified ')}${esc(fdRules.verifiedAt)}. ${L('الأسعار تقريبية وتتغير مع العروض.','Prices are approximate.')}</div>
+    <div class="fd-row-btns"><button class="btn-ghost" type="button" data-fdact="updateRules">${L('تحديث القوانين','Update rules')}</button></div>
     <div class="fd-note" id="fdUpdateMsg"></div>
   </div>`;
-}
-
-function fdPayoutsHTML(acc){
-  const cfg = acc.funded, r = cfg.rules, c = fdCompute(acc);
-  const share = cfg.split || r.split.base;
-  const list = (cfg.payouts || []).slice().sort((a,b) => a.date < b.date ? 1 : -1);
-  const total = list.reduce((s,p) => s + (Number(p.amount)||0), 0);
-  const feeOMR = fdToOMR(r.price, r.currency);
-  const totalOMR = total * (fdRules.fx.USD_OMR || 0.3845);
-  const eligible = c.phase === 'funded' ? (c.payoutDue === 0 ? L('متاح الآن','Available now') : L('بعد ' + fdDays(c.payoutDue),'In ' + c.payoutDue + ' days')) : L('بعد التمويل','After funding');
-  return `
-  <div class="panel">
-    <div class="fd-sec-title">${L('السحوبات والأرباح','Payouts')}</div>
-    <div class="fd-calc-out">
-      <div><span>${L('ربح الحساب الآن','Profit now')}</span><strong>${money(c.phase==='funded'?c.closedPL:0,2)}</strong></div>
-      <div><span>${L('حصتك','Your share')} (${share}%)</span><strong>${money(c.phase==='funded'?Math.max(0,c.closedPL)*share/100:0,2)}</strong></div>
-      <div><span>${L('موعد السحب','Payout')}</span><strong>${eligible}</strong></div>
-    </div>
-    <label class="fd-inline">${L('نسبة أرباحك الحالية %','Your current split %')}<input type="number" min="50" max="100" step="1" data-fdinput="split" value="${share}"></label>
-    <div class="fd-note">${esc(r.split.note)} ${r.payout.minAmount?L('أقل سحب ','Min ')+money(r.payout.minAmount)+'. ':''}${r.payout.cap?L('الحد الأعلى ','Cap ')+money(r.payout.cap)+L(' للدورة. ',' per cycle. '):''}${esc(r.refund)}</div>
-  </div>
-  <div class="panel">
-    <div class="fd-sec-title">${L('سجل السحوبات','Payout log')}</div>
-    <form class="fd-grid" id="fdPayoutForm">
-      <label>${L('التاريخ','Date')}<input type="date" name="date" value="${todayKey()}" required></label>
-      <label>${L('المبلغ المستلم ($)','Amount received ($)')}<input type="number" name="amount" min="0" step="0.01" required></label>
-      <button class="btn-primary" type="submit">${L('إضافة','Add')}</button>
-    </form>
-    <div class="fd-payouts">${list.length ? list.map(p => `<div class="fd-payout"><span>${esc(p.date)}</span><b>${money(p.amount,2)}</b><button type="button" class="btn-ghost fd-x" data-fddelpay="${esc(p.id)}" aria-label="${L('حذف','Delete')}">✕</button></div>`).join('') : `<div class="fd-muted">${L('لا توجد سحوبات بعد.','No payouts yet.')}</div>`}</div>
-    <div class="fd-calc-out">
-      <div><span>${L('مجموع ما استلمت','Total received')}</span><strong>${money(total,2)}</strong><em>≈ ${num(totalOMR,1)} ${L('ر.ع','OMR')}</em></div>
-      <div><span>${L('رسوم التحدي','Challenge fee')}</span><strong>${num(r.price)} ${r.currency}</strong><em>≈ ${num(feeOMR,1)} ${L('ر.ع','OMR')}</em></div>
-      <div><span>${L('صافي الربح','Net')}</span><strong>${num(totalOMR - (cfg.feeRefunded ? 0 : feeOMR),1)} ${L('ر.ع','OMR')}</strong></div>
-    </div>
-    <label class="fd-check"><input type="checkbox" data-fdinput="feeRefunded"${cfg.feeRefunded?' checked':''}> ${L('استرددت رسوم التحدي','Fee refunded')}</label>
-  </div>`;
-}
-
-function fdSetupHTML(acc){
-  if(!acc) return `<div class="panel">${L('أنشئ حساباً أولاً من الإعدادات.','Create an account first.')}</div>`;
-  const cfg = acc.funded || {};
-  const linked = !!cfg.rules;
-  const firmOpts = fdRules.firms.map(f => `<option value="${f.id}"${(cfg.firmId||'ftmo')===f.id?' selected':''}>${esc(f.name)} ${'★'.repeat(f.trust)}</option>`).join('');
-  return `
-  <div class="panel">
-    <div class="fd-sec-title">${linked ? L('إعداد التحدي','Challenge setup') : L('اربط هذا الحساب بتحدٍ ممول','Link this account to a challenge')}</div>
-    <div class="fd-note">${L('كل حساب في التطبيق يمثل تحدياً واحداً. الأفضل أن تنشئ حساباً جديداً خاصاً بالتحدي من الإعدادات، وتسجّل صفقاته فيه.','Each app account is one challenge. Best: create a dedicated account in Settings and log its trades there.')} ${L('الحساب الحالي:','Current account:')} <b>${esc(acc.name)}</b></div>
-    <form id="fdSetupForm" class="fd-grid">
-      <label>${L('الشركة','Firm')}<select name="firmId" id="fdFirmSel">${firmOpts}</select></label>
-      <label>${L('البرنامج','Program')}<select name="programId" id="fdProgSel"></select></label>
-      <label>${L('حجم الحساب','Account size')}<select name="size" id="fdSizeSel"></select></label>
-      <label>${L('المرحلة الحالية','Current phase')}<select name="phase" id="fdPhaseSel"></select></label>
-      <label>${L('تاريخ بداية المرحلة','Phase start date')}<input type="date" name="phaseStart" value="${esc(cfg.phaseStart || todayKey())}" required></label>
-      <label>${L('صفقاتك في الأسبوع تقريباً','Trades per week')}<input type="number" name="tradesPerWeek" min="0.25" step="0.25" value="${cfg.tradesPerWeek || 1.5}"></label>
-      <label>${L('المخاطرة الأساسية %','Base risk %')}<input type="number" name="riskPct" min="0.1" max="5" step="0.05" value="${cfg.riskPct || 1}"></label>
-      <label>${L('المخاطرة بعد هامش الأمان %','Risk after cushion %')}<input type="number" name="boostPct" min="0.1" max="5" step="0.05" value="${cfg.boostPct || 1.5}"></label>
-      <label>${L('ارفع المخاطرة بعد ربح %','Raise risk after gain %')}<input type="number" name="boostAfterPct" min="0" max="20" step="0.5" value="${cfg.boostAfterPct || 3}"></label>
-      <label>${L('نسبة نجاحك %','Win rate %')}<input type="number" name="winRate" min="1" max="99" step="1" value="${cfg.winRate || 65}"></label>
-      <label>${L('متوسط العائد إلى المخاطرة','Average R:R')}<input type="number" name="avgRR" min="0.2" max="10" step="0.1" value="${cfg.avgRR || 2}"></label>
-      <div class="fd-span"><div class="fd-preview" id="fdSetupPreview"></div></div>
-      <div class="fd-span fd-row-btns">
-        <button class="btn-primary" type="submit">${linked ? L('حفظ','Save') : L('ابدأ المتابعة','Start tracking')}</button>
-        ${linked ? `<button class="btn-ghost" type="button" data-fdact="unlink">${L('إلغاء ربط التحدي','Unlink challenge')}</button>` : ''}
-      </div>
-    </form>
-    <div class="fd-note">${L('نسبة النجاح والعائد تُستخدم لتقدير وقت الوصول للهدف إلى أن يكون في سجل الحساب 10 صفقات أو أكثر، فيُحسب منها تلقائياً.','Win rate and R:R estimate time-to-target until the journal has 10+ trades.')}</div>
-  </div>`;
-}
-
-function fdSetupWire(acc){
-  const form = document.getElementById('fdSetupForm'); if(!form) return;
-  const cfg = (acc && acc.funded) || {};
-  const firmSel = document.getElementById('fdFirmSel'), progSel = document.getElementById('fdProgSel'),
-    sizeSel = document.getElementById('fdSizeSel'), phaseSel = document.getElementById('fdPhaseSel'), prev = document.getElementById('fdSetupPreview');
-  function fillPrograms(keep){
-    const f = fdFirm(firmSel.value);
-    progSel.innerHTML = f.programs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-    if(keep && f.programs.some(p => p.id === keep)) progSel.value = keep;
-    fillSizes(cfg.rules && cfg.programId === progSel.value ? cfg.rules.size : 100000);
-  }
-  function fillSizes(keep){
-    const fp = fdProgram(progSel.value);
-    sizeSel.innerHTML = fp.program.sizes.map(s => `<option value="${s.size}">${money(s.size)} — ${num(s.price)} ${fp.program.currency} ≈ ${num(fdToOMR(s.price, fp.program.currency),1)} ${L('ر.ع','OMR')}</option>`).join('');
-    const has = fp.program.sizes.some(s => s.size === Number(keep));
-    sizeSel.value = has ? keep : (fp.program.sizes.find(s => s.size === 100000) || fp.program.sizes[fp.program.sizes.length-1]).size;
-    phaseSel.innerHTML = fp.program.phases.map(p => `<option value="${p.key}">${fdPhaseName(p.key)} (${p.target}%)</option>`).join('') + `<option value="funded">${fdPhaseName('funded')}</option>`;
-    if(cfg.phase && [...phaseSel.options].some(o => o.value === cfg.phase)) phaseSel.value = cfg.phase;
-    preview();
-  }
-  function preview(){
-    const r = fdResolve(progSel.value, sizeSel.value);
-    const fp = fdProgram(progSel.value);
-    prev.innerHTML = `<pre class="fd-rules">${esc(fdRulesText(r))}</pre>` + (fp.program.tips||[]).map(t => `<div class="fd-dec fd-dec-info"><div class="fd-dec-t">${esc(t)}</div></div>`).join('');
-  }
-  firmSel.addEventListener('change', () => fillPrograms());
-  progSel.addEventListener('change', () => fillSizes());
-  sizeSel.addEventListener('change', preview);
-  fillPrograms(cfg.programId);
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    const fd = new FormData(form);
-    const pid = fd.get('programId'), size = Number(fd.get('size'));
-    const keepRules = cfg.rules && cfg.programId === pid && cfg.rules.size === size;
-    acc.funded = Object.assign({}, cfg, {
-      firmId: fd.get('firmId'), programId: pid, phase: fd.get('phase'), phaseStart: fd.get('phaseStart'),
-      riskPct: Number(fd.get('riskPct')), boostPct: Number(fd.get('boostPct')), boostAfterPct: Number(fd.get('boostAfterPct')),
-      winRate: Number(fd.get('winRate')), avgRR: Number(fd.get('avgRR')), tradesPerWeek: Number(fd.get('tradesPerWeek')),
-      rules: keepRules ? cfg.rules : fdResolve(pid, size), rulesVersion: keepRules ? cfg.rulesVersion : fdRules.version,
-      payouts: cfg.payouts || [], floatMode: cfg.floatMode || 'auto',
-    });
-    if(!keepRules) acc.funded.split = acc.funded.rules.split.base;
-    fdSave();
-    fdTab = 'track';
-    renderFunded();
-    if(typeof showToast === 'function') showToast(L('تم حفظ التحدي','Challenge saved'));
-  });
 }
 
 /* ------------------------------ actions ------------------------------ */
 async function fdUpdateRules(){
   const msg = document.getElementById('fdUpdateMsg');
-  if(msg) msg.textContent = L('جارٍ جلب آخر نسخة…','Fetching latest…');
+  if(msg) msg.textContent = L('جارٍ التحديث…','Updating…');
   try{
     const res = await fetch(FD_RULES_URL + '?t=' + Date.now(), { cache: 'no-store' });
     if(!res.ok) throw new Error(res.status);
@@ -10015,9 +10019,9 @@ async function fdUpdateRules(){
     try{ localStorage.setItem(FD_RULES_KEY, JSON.stringify(data)); }catch(e){}
     renderFunded();
     const m2 = document.getElementById('fdUpdateMsg');
-    if(m2) m2.textContent = newer ? L('تم التحديث إلى نسخة ','Updated to ') + data.version : L('القوانين محدّثة. آخر تحقق: ','Already up to date. Verified: ') + data.verifiedAt;
+    if(m2) m2.textContent = newer ? L('تم التحديث ✓','Updated ✓') : L('لديك آخر نسخة ✓','Already up to date ✓');
   }catch(e){
-    if(msg) msg.textContent = L('تعذّر التحديث. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.','Update failed. Check your connection.');
+    if(msg) msg.textContent = L('تعذّر التحديث. تأكد من الإنترنت.','Update failed. Check your connection.');
   }
 }
 
@@ -10038,28 +10042,49 @@ document.addEventListener('click', e => {
   if(ask){ fdAsk(ask.dataset.fdask); return; }
   const sz = e.target.closest('[data-fdsize]');
   if(sz){ fdPriceSize = Number(sz.dataset.fdsize); renderFunded(); return; }
+  const wz = e.target.closest('[data-fdwiz]');
+  if(wz && fdWiz){
+    const k = wz.dataset.fdwiz, v = wz.dataset.v;
+    if(k === 'firm'){ if(fdWiz.firmId !== v){ fdWiz.programId = null; } fdWiz.firmId = v; fdWiz.step = 2; }
+    else if(k === 'program') fdWiz.programId = v;
+    else if(k === 'size') fdWiz.size = Number(v);
+    else if(k === 'phase') fdWiz.phase = v;
+    renderFunded(); return;
+  }
   const del = e.target.closest('[data-fddelpay]');
   if(del){ const acc = fdAcc(); acc.funded.payouts = (acc.funded.payouts||[]).filter(p => p.id !== del.dataset.fddelpay); fdSave(); renderFunded(); return; }
   const act = e.target.closest('[data-fdact]');
   if(!act) return;
   const acc = fdAcc(), a = act.dataset.fdact;
   if(a === 'updateRules') fdUpdateRules();
+  else if(a === 'toggleDetails'){ fdDetailsOpen = !fdDetailsOpen; renderFunded(); }
+  else if(a === 'wizNext'){ fdWiz.step++; renderFunded(); }
+  else if(a === 'wizBack'){ fdWiz.step--; renderFunded(); }
+  else if(a === 'wizCancel'){ fdWiz = null; renderFunded(); }
+  else if(a === 'wizDone') fdWizardFinish(acc);
+  else if(a === 'edit'){ fdWiz = null; fdWizardHTML(acc); fdWiz.step = 3; renderFunded(); }
   else if(a === 'applyRules'){ acc.funded.rules = fdResolve(acc.funded.programId, acc.funded.rules.size); acc.funded.rulesVersion = fdRules.version; fdSave(); renderFunded(); }
   else if(a === 'keepRules'){ acc.funded.dismissedVersion = fdRules.version; fdSave(); renderFunded(); }
-  else if(a === 'calcSuggested'){ fdCalc.riskPct = null; renderFunded(); }
+  else if(a === 'nextPhase'){
+    const phases = acc.funded.rules.phases.map(p => p.key).concat('funded');
+    const i = phases.indexOf(acc.funded.phase);
+    if(acc.funded.phase === 'funded'){ fdWiz = null; fdWizardHTML(acc); fdWiz.phase = 'p1'; fdWiz.phaseStart = todayKey(); fdWiz.step = 1; }
+    else if(confirm(L('ننقلك إلى «'+fdPhaseName(phases[i+1])+'» بداية من اليوم؟','Move to «'+fdPhaseName(phases[i+1])+'» from today?'))){
+      acc.funded.phase = phases[i+1]; acc.funded.phaseStart = todayKey(); fdSave();
+    }
+    renderFunded();
+  }
   else if(a === 'unlink'){
-    if(confirm(L('إلغاء ربط التحدي بهذا الحساب؟ الصفقات تبقى كما هي.','Unlink the challenge? Trades stay.'))){ delete acc.funded; fdSave(); fdTab = 'setup'; renderFunded(); }
+    if(confirm(L('إلغاء ربط التحدي بهذا الحساب؟ صفقاتك تبقى كما هي.','Unlink the challenge? Trades stay.'))){ delete acc.funded; fdWiz = null; fdSave(); renderFunded(); }
   }
 });
 document.addEventListener('change', e => {
   const view = document.getElementById('view-funded');
   if(!view || !view.contains(e.target)) return;
   const el = e.target;
-  if(el.dataset.fdcalc){
-    const k = el.dataset.fdcalc;
-    fdCalc[k] = k === 'pair' ? el.value : Number(el.value);
-    renderFunded(); return;
-  }
+  if(el.dataset.fdcalc){ fdCalc[el.dataset.fdcalc] = el.dataset.fdcalc === 'pair' ? el.value : Number(el.value); renderFunded(); return; }
+  if(el.dataset.fdwizInput && fdWiz){ fdWiz[el.dataset.fdwizInput] = el.value; return; }
+  if(el.dataset.fdwizAdv && fdWiz){ fdWiz.adv[el.dataset.fdwizAdv] = Number(el.value); return; }
   if(el.dataset.fdinput){
     const acc = fdAcc(); if(!acc || !acc.funded) return;
     const k = el.dataset.fdinput;
@@ -10067,6 +10092,17 @@ document.addEventListener('change', e => {
     fdSave(); renderFunded();
   }
 });
+// live lot size while typing the stop loss
+document.addEventListener('input', e => {
+  const el = e.target;
+  if(!el.matches || !el.matches('#view-funded [data-fdcalc="sl"]')) return;
+  fdCalc.sl = Number(el.value) || 0;
+  const acc = fdAcc(); if(!acc || !acc.funded) return;
+  const c = fdCompute(acc);
+  const out = document.querySelector('#view-funded .fd-quick-lots strong');
+  if(out) out.textContent = num(fdLots(c.safeRisk, fdCalc.sl, fdCalc.pair));
+});
+
 document.addEventListener('submit', e => {
   if(e.target.id === 'fdChatForm'){
     e.preventDefault();
