@@ -10825,6 +10825,18 @@ window.seaOpenSearch = open;
     tip.style.left = Math.min(Math.max(px, tw/2), w-tw/2)+'px';
     tip.style.top = (pt[1]/92*r.height - (tip.offsetHeight||44) - 14)+'px';
   }
+  var wBase=null, wRaf=0, wLast=0, wT0=performance.now(), wVis=true;
+  function wSample(pts,n){ var out=[]; for(var i=0;i<=n;i++){ var x=i*400/n, j=0; while(j<pts.length-2 && pts[j+1][0]<x) j++; var a=pts[j], b=pts[j+1]||a; var f=(b[0]===a[0])?0:(x-a[0])/(b[0]-a[0]); f=Math.max(0,Math.min(1,f)); out.push([x,a[1]+(b[1]-a[1])*f]); } return out; }
+  function wDraw(el,A,k,sp,t,ph){ if(!el||!wBase) return; var str='',i,y; for(i=0;i<wBase.length;i++){ y=wBase[i][1]+A*Math.sin(k*wBase[i][0]+sp*t+ph); str+=wBase[i][0].toFixed(1)+','+y.toFixed(1)+' '; } el.setAttribute('points',str+'400,92 0,92'); }
+  function wTick(now){ wRaf=requestAnimationFrame(wTick); if(!wBase||!wVis||now-wLast<33) return; wLast=now; var t=(now-wT0)/1000;
+    wDraw(document.getElementById('slW1'),3.2,0.085,1.4,t,0); wDraw(document.getElementById('slW2'),2.3,0.13,-1.05,t,1.7); }
+  function waveInit(svg){
+    var area=document.getElementById('seaHeroArea'); if(!area||document.getElementById('slW1')) return;
+    area.setAttribute('fill-opacity','.55');
+    area.insertAdjacentHTML('afterend','<polygon id="slW1" fill="url(#seaGr)" opacity=".75" points=""/><polygon id="slW2" fill="url(#seaGr)" opacity=".55" points=""/>');
+    try{ if(window.IntersectionObserver) new IntersectionObserver(function(es){ wVis=es[0].isIntersecting; }).observe(svg); }catch(_){}
+    if(!wRaf) wRaf=requestAnimationFrame(wTick);
+  }
   function fx(hero,pts){
     try{
       var svg=hero.querySelector('svg'); if(!svg) return;
@@ -10835,8 +10847,9 @@ window.seaOpenSearch = open;
           +'<polyline id="slCore" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" mask="url(#slMask)" points=""/>');
         var band=svg.querySelector('#slBandR');
         band.animate([{transform:'translateX(0px)',offset:0},{transform:'translateX(620px)',offset:.72},{transform:'translateX(620px)',offset:1}],{duration:5200,iterations:Infinity,easing:'ease-in-out'});
-        var area=document.getElementById('seaHeroArea'); if(area) area.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:5200,iterations:Infinity,easing:'ease-in-out'});
+        waveInit(svg);
       }
+      wBase=wSample(pts,100);
       svg.querySelector('#slHalo').setAttribute('points',str); svg.querySelector('#slCore').setAttribute('points',str);
     }catch(e){ console.warn('live fx', e); }
   }
@@ -10864,7 +10877,7 @@ window.seaOpenSearch = open;
   function watch(){
     var host=document.getElementById('seaHero'); if(!host) return false;
     new MutationObserver(function(ms){
-      for(var i=0;i<ms.length;i++){ var t=ms[i].target; if(t.closest && t.closest('.sl')) continue; later(); return; }
+      for(var i=0;i<ms.length;i++){ var t=ms[i].target; if(t.closest && t.closest('.sl')) continue; if(t.id && t.id.indexOf('sl')===0) continue; later(); return; }
     }).observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:['points']});
     return true;
   }
