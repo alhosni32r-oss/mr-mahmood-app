@@ -1,0 +1,243 @@
+{
+  "version": "2026-12-20",
+  "verifiedAt": "2026-12-20",
+  "fx": { "USD_OMR": 0.3845, "EUR_OMR": 0.44, "fxDate": "2026-12-20" },
+  "firms": [
+    {
+      "id": "ftmo",
+      "name": "FTMO",
+      "since": 2015,
+      "hq": "براغ، التشيك",
+      "trust": 5,
+      "trustNote": "الأقدم والأكثر استقراراً في قواعده؛ تعمل منذ 2015 دون توقف.",
+      "url": "https://ftmo.com",
+      "programs": [
+        {
+          "id": "ftmo-2step-swing",
+          "name": "2-Step · Swing",
+          "currency": "EUR",
+          "phases": [ { "key": "p1", "target": 10 }, { "key": "p2", "target": 5 } ],
+          "dailyPct": 5, "dailyCalc": "balance_midnight", "reset": "منتصف الليل بتوقيت وسط أوروبا CE(S)T",
+          "maxPct": 10, "maxType": "static",
+          "minDays": 4, "minDaysType": "trading",
+          "leverage": "1:30",
+          "weekend": { "eval": true, "funded": true },
+          "news": { "eval": "allowed", "funded": "allowed", "note": "لا قيود على الأخبار في حساب Swing، مع نصيحة الشركة بتجنب الإعلانات الكبرى." },
+          "split": { "base": 80, "max": 90, "note": "80% وترتفع إلى 90% عبر خطة التوسع." },
+          "payout": { "firstDays": 14, "everyDays": 14, "minAmount": null, "cap": null },
+          "refund": "تُسترد رسوم التحدي 100% مع أول سحب.",
+          "inactivityDays": null,
+          "perTradeCapPct": null,
+          "bestDayPct": null,
+          "sizes": [
+            { "size": 10000, "price": 89 }, { "size": 25000, "price": 250 }, { "size": 50000, "price": 345 },
+            { "size": 100000, "price": 540 }, { "size": 200000, "price": 1080 }
+          ],
+          "tips": ["مناسب لمتداولي السوينغ: الصفقات خلال عطلة نهاية الأسبوع مسموحة حتى بعد التمويل.", "اختر نوع Swing عند الشراء؛ الحساب العادي لا يمكن تحويله إلى Swing لاحقاً."]
+        },
+        {
+          "id": "ftmo-2step-standard",
+          "name": "2-Step · Standard",
+          "currency": "EUR",
+          "phases": [ { "key": "p1", "target": 10 }, { "key": "p2", "target": 5 } ],
+          "dailyPct": 5, "dailyCalc": "balance_midnight", "reset": "منتصف الليل بتوقيت وسط أوروبا CE(S)T",
+          "maxPct": 10, "maxType": "static",
+          "minDays": 4, "minDaysType": "trading",
+          "leverage": "1:100",
+          "weekend": { "eval": true, "funded": false },
+          "news": { "eval": "allowed", "funded": "restricted", "note": "بعد التمويل: ممنوع فتح أو إغلاق صفقة قبل الخبر المهم بدقيقتين وبعده بدقيقتين." },
+          "split": { "base": 80, "max": 90, "note": "80% وترتفع إلى 90% عبر خطة التوسع." },
+          "payout": { "firstDays": 14, "everyDays": 14, "minAmount": null, "cap": null },
+          "refund": "تُسترد رسوم التحدي 100% مع أول سحب.",
+          "inactivityDays": null,
+          "perTradeCapPct": null,
+          "bestDayPct": null,
+          "sizes": [
+            { "size": 10000, "price": 89 }, { "size": 25000, "price": 250 }, { "size": 50000, "price": 345 },
+            { "size": 100000, "price": 540 }, { "size": 200000, "price": 1080 }
+          ],
+          "tips": ["بعد التمويل يجب إغلاق الصفقات قبل عطلة نهاية الأسبوع."]
+        },
+        {
+          "id": "ftmo-1step",
+          "name": "1-Step",
+          "currency": "EUR",
+          "phases": [ { "key": "p1", "target": 10 } ],
+          "dailyPct": 3, "dailyCalc": "balance_midnight", "reset": "منتصف الليل بتوقيت وسط أوروبا CE(S)T",
+          "maxPct": 10, "maxType": "eod_trailing",
+          "minDays": 0, "minDaysType": "trading",
+          "leverage": "1:100",
+          "weekend": { "eval": true, "funded": false },
+          "news": { "eval": "allowed", "funded": "restricted", "note": "بعد التمويل: ممنوع التنفيذ قبل الخبر المهم بدقيقتين وبعده بدقيقتين (الحساب العادي)." },
+          "split": { "base": 90, "max": 90, "note": "90% من البداية." },
+          "payout": { "firstDays": 14, "everyDays": 14, "minAmount": null, "cap": null },
+          "refund": "تحقق من شروط الاسترداد في موقع FTMO.",
+          "inactivityDays": null,
+          "perTradeCapPct": null,
+          "bestDayPct": 50,
+          "sizes": [
+            { "size": 10000, "price": 79 }, { "size": 25000, "price": 199 }, { "size": 50000, "price": 319 },
+            { "size": 100000, "price": 499 }, { "size": 200000, "price": 999 }
+          ],
+          "tips": ["الخسارة القصوى متحركة: ترتفع مع أعلى رصيد في نهاية اليوم، فلا تبقى ثابتة عند الرصيد الابتدائي.", "قاعدة أفضل يوم: ربح أفضل يوم لا يتجاوز 50% من مجموع الربح."]
+        }
+      ]
+    },
+    {
+      "id": "the5ers",
+      "name": "The5ers",
+      "since": 2016,
+      "hq": "إسرائيل",
+      "trust": 5,
+      "trustNote": "سجل طويل قرابة 10 سنوات ومدفوعات موثّقة. شروط 50 و100 ألف تشددت في سبتمبر 2026.",
+      "url": "https://the5ers.com/high-stakes/",
+      "programs": [
+        {
+          "id": "t5-hs-classic",
+          "name": "High Stakes · Classic",
+          "currency": "USD",
+          "phases": [ { "key": "p1", "target": 8 }, { "key": "p2", "target": 5 } ],
+          "dailyPct": 5, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم",
+          "maxPct": 10, "maxType": "static",
+          "minDays": 3, "minDaysType": "profitable", "profitableDayPct": 0.5,
+          "leverage": "1:100",
+          "weekend": { "eval": true, "funded": true },
+          "news": { "eval": "restricted", "funded": "restricted", "note": "ممنوع التنفيذ قبل الخبر المهم بدقيقتين وبعده بدقيقتين." },
+          "split": { "base": 80, "max": 100, "note": "80% وترتفع مع التوسع حتى 100%." },
+          "payout": { "firstDays": 14, "everyDays": 14, "minAmount": 150, "cap": null },
+          "refund": "تُسترد الرسوم عند الوصول لحساب Pro.",
+          "inactivityDays": 30,
+          "perTradeCapPct": null,
+          "bestDayPct": null,
+          "sizes": [
+            { "size": 2500, "price": 22 }, { "size": 5000, "price": 39 }, { "size": 10000, "price": 78 },
+            { "size": 25000, "price": 195 },
+            { "size": 50000, "price": 279, "dailyPct": 4, "maxPct": 8, "payoutCap": 3000, "minPayout": 300 },
+            { "size": 100000, "price": 455, "dailyPct": 4, "maxPct": 8, "payoutCap": 4000, "minPayout": 500 }
+          ],
+          "tips": ["اليوم الرابح يجب أن يحقق 0.5% على الأقل من الرصيد الابتدائي.", "حسابات 50 و100 ألف: خسارة يومية 4% وقصوى 8% منذ سبتمبر 2026."]
+        },
+        {
+          "id": "t5-hs-new",
+          "name": "High Stakes · New",
+          "currency": "USD",
+          "phases": [ { "key": "p1", "target": 10 }, { "key": "p2", "target": 5 } ],
+          "dailyPct": 5, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم",
+          "maxPct": 10, "maxType": "static",
+          "minDays": 3, "minDaysType": "profitable", "profitableDayPct": 0.5,
+          "leverage": "1:100",
+          "weekend": { "eval": true, "funded": true },
+          "news": { "eval": "restricted", "funded": "restricted", "note": "ممنوع التنفيذ قبل الخبر المهم بدقيقتين وبعده بدقيقتين." },
+          "split": { "base": 80, "max": 100, "note": "80% وترتفع مع التوسع حتى 100%." },
+          "payout": { "firstDays": 14, "everyDays": 14, "minAmount": 150, "cap": null },
+          "refund": "تُسترد الرسوم عند الوصول لحساب Pro.",
+          "inactivityDays": 30,
+          "perTradeCapPct": null,
+          "bestDayPct": null,
+          "sizes": [
+            { "size": 2500, "price": 19 }, { "size": 5000, "price": 35 }, { "size": 10000, "price": 69 },
+            { "size": 25000, "price": 176 },
+            { "size": 50000, "price": 249, "dailyPct": 4, "maxPct": 8, "payoutCap": 3000, "minPayout": 300 },
+            { "size": 100000, "price": 405, "dailyPct": 4, "maxPct": 8, "payoutCap": 4000, "minPayout": 500 }
+          ],
+          "tips": ["أرخص من Classic لكن هدف المرحلة الأولى 10%."]
+        }
+      ]
+    },
+    {
+      "id": "fundednext",
+      "name": "FundedNext",
+      "since": 2022,
+      "hq": "الإمارات",
+      "trust": 4,
+      "trustNote": "حجم مدفوعات كبير وسحب سريع، لكنها أحدث وتغيّر بعض قواعدها.",
+      "url": "https://fundednext.com/cfds/stellar-2-step",
+      "programs": [
+        {
+          "id": "fn-stellar-2step",
+          "name": "Stellar 2-Step",
+          "currency": "USD",
+          "phases": [ { "key": "p1", "target": 8 }, { "key": "p2", "target": 5 } ],
+          "dailyPct": 5, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم",
+          "maxPct": 10, "maxType": "static",
+          "minDays": 5, "minDaysType": "trading",
+          "leverage": "1:30",
+          "weekend": { "eval": true, "funded": true },
+          "news": { "eval": "allowed", "funded": "partial", "note": "مسموح، لكن بعد التمويل يُحتسب 40% فقط من ربح الصفقات وقت الخبر." },
+          "split": { "base": 80, "max": 95, "note": "80% و90% مع التوسع، و95% بإضافة مدفوعة." },
+          "payout": { "firstDays": 21, "everyDays": 14, "minAmount": null, "cap": null },
+          "refund": "تُسترد الرسوم مع أول سحب.",
+          "inactivityDays": 60,
+          "perTradeCapPct": 3,
+          "perTradeCapNote": "بعد التمويل: لا تتجاوز المخاطرة المفتوحة 3% في أي وقت.",
+          "bestDayPct": null,
+          "sizes": [
+            { "size": 6000, "price": 59.99 }, { "size": 15000, "price": 119.99 }, { "size": 25000, "price": 199.99 },
+            { "size": 50000, "price": 299.99 }, { "size": 100000, "price": 549.99 }, { "size": 200000, "price": 1099.99 }
+          ],
+          "tips": ["الأسعار المعروضة هي السعر الأساسي؛ عليها خصومات متكررة."]
+        },
+        {
+          "id": "fn-stellar-1step",
+          "name": "Stellar 1-Step",
+          "currency": "USD",
+          "phases": [ { "key": "p1", "target": 10 } ],
+          "dailyPct": 3, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم",
+          "maxPct": 6, "maxType": "static",
+          "minDays": 2, "minDaysType": "trading",
+          "leverage": "1:30",
+          "weekend": { "eval": true, "funded": true },
+          "news": { "eval": "allowed", "funded": "partial", "note": "مسموح، لكن بعد التمويل يُحتسب 40% فقط من ربح الصفقات وقت الخبر." },
+          "split": { "base": 80, "max": 95, "note": "80% و90% مع التوسع، و95% بإضافة مدفوعة." },
+          "payout": { "firstDays": 7, "everyDays": 7, "minAmount": null, "cap": null },
+          "refund": "تُسترد الرسوم مع أول سحب.",
+          "inactivityDays": 60,
+          "perTradeCapPct": 3,
+          "perTradeCapNote": "بعد التمويل: لا تتجاوز المخاطرة المفتوحة 3% في أي وقت.",
+          "bestDayPct": null,
+          "sizes": [
+            { "size": 6000, "price": 59.99 }, { "size": 15000, "price": 119.99 }, { "size": 25000, "price": 199.99 },
+            { "size": 50000, "price": 299.99 }, { "size": 100000, "price": 549.99 }, { "size": 200000, "price": 1099.99 }
+          ],
+          "tips": ["حدود ضيقة: يومية 3% وقصوى 6%."]
+        }
+      ]
+    },
+    {
+      "id": "fundingpips",
+      "name": "FundingPips",
+      "since": 2022,
+      "hq": "دبي، الإمارات",
+      "trust": 3,
+      "trustNote": "رخيصة وكبيرة، لكنها غيّرت قواعدها مرات كثيرة في 2026 وعليها شكاوى من إغلاق حسابات.",
+      "url": "https://fundingpips.com",
+      "programs": [
+        {
+          "id": "fp-2step-standard",
+          "name": "2 Step Standard",
+          "currency": "USD",
+          "phases": [ { "key": "p1", "target": 8 }, { "key": "p2", "target": 5 } ],
+          "dailyPct": 5, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم",
+          "maxPct": 10, "maxType": "static",
+          "minDays": 3, "minDaysType": "trading",
+          "leverage": "1:100",
+          "weekend": { "eval": true, "funded": false },
+          "news": { "eval": "allowed", "funded": "restricted", "note": "بعد التمويل: قيود على التداول قبل الأخبار المهمة وبعدها للعملة المتأثرة." },
+          "split": { "base": 80, "max": 100, "note": "حسب دورة السحب: أسبوعي 60%، كل أسبوعين 80%، عند الطلب 90%، شهري 100%." },
+          "payout": { "firstDays": 14, "everyDays": 14, "minAmount": null, "cap": null },
+          "refund": "تُسترد الرسوم بعد رابع سحب.",
+          "inactivityDays": 30,
+          "perTradeCapPct": 2,
+          "perTradeCapSmallPct": 3,
+          "perTradeCapNote": "بعد التمويل (حسب تاريخ الشراء): حد المخاطرة لكل فكرة صفقة 3% للحسابات أقل من 50 ألف، و2% من 50 ألف فأكثر.",
+          "bestDayPct": null,
+          "sizes": [
+            { "size": 5000, "price": 36 }, { "size": 10000, "price": 66 }, { "size": 25000, "price": 156 },
+            { "size": 50000, "price": 289 }, { "size": 100000, "price": 529 }
+          ],
+          "tips": ["بعد التمويل تُغلق الصفقات تلقائياً قبل عطلة نهاية الأسبوع، فلا تناسب السوينغ الطويل.", "قواعدها تتغير كثيراً؛ راجعها قبل كل شراء."]
+        }
+      ]
+    }
+  ]
+}

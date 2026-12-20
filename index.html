@@ -1604,6 +1604,115 @@
   }
   .field-group input:focus, .field-group select:focus, .modal textarea:focus{ border-color:var(--purple); }
   @media (max-width: 900px){ .stats-grid .stat-card:nth-child(4){ grid-column:1 / -1; } }
+
+  /* ===================== FUNDED ACCOUNTS ===================== */
+  .fd-acc{ font-size:13px; color:var(--muted); margin-top:4px; }
+  .fd-tabs{ display:flex; gap:6px; overflow-x:auto; padding:4px; margin-bottom:16px; background:var(--card); border:1px solid var(--border); border-radius:14px; scrollbar-width:none; }
+  .fd-tabs::-webkit-scrollbar{ display:none; }
+  .fd-tab{ flex:1 0 auto; min-height:40px; padding:8px 14px; border:0; border-radius:10px; background:transparent; color:var(--muted); font:inherit; font-size:14px; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .fd-tab.active{ background:var(--purple); color:var(--on-accent); }
+  .fd-tab:focus-visible, .fd-chip:focus-visible{ outline:2px solid var(--purple-soft); outline-offset:2px; }
+  #view-funded .panel{ margin-bottom:14px; }
+  .fd-sec-title{ font-family:var(--display); font-weight:600; font-size:16px; margin-bottom:12px; }
+  .fd-note{ font-size:12.5px; color:var(--muted); line-height:1.7; margin-top:10px; }
+  .fd-muted{ color:var(--muted); font-size:13px; }
+  .fd-head{ display:flex; gap:16px; align-items:stretch; justify-content:space-between; flex-wrap:wrap; }
+  .fd-firm{ font-size:13px; color:var(--muted); font-weight:600; }
+  .fd-size{ font-family:var(--display); font-size:26px; font-weight:700; margin:4px 0 6px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .fd-head-sub{ font-size:13px; color:var(--muted); }
+  .fd-head-sub b{ color:var(--text); font-weight:600; }
+  .fd-head-risk{ min-width:150px; padding:12px 14px; border-radius:14px; background:var(--purple-tint); display:flex; flex-direction:column; justify-content:center; }
+  .fd-head-risk span{ font-size:12px; color:var(--muted); }
+  .fd-head-risk strong{ font-family:var(--display); font-size:24px; color:var(--purple-soft); }
+  .fd-head-risk em{ font-style:normal; font-size:12px; color:var(--muted); }
+  .fd-pill{ font-family:var(--arabic); font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; }
+  .fd-pill-ok{ background:color-mix(in srgb, var(--green) 18%, transparent); color:var(--green-ink, var(--green)); }
+  .fd-pill-bad{ background:color-mix(in srgb, var(--red) 18%, transparent); color:var(--red-ink, var(--red)); }
+  .fd-pill-info{ background:color-mix(in srgb, var(--teal) 18%, transparent); color:var(--teal-ink, var(--teal)); }
+  .fd-meters{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px; }
+  .fd-meter{ background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
+  .fd-meter-top{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; color:var(--muted); }
+  .fd-meter-top strong{ font-family:var(--display); font-size:20px; color:var(--text); }
+  .fd-bar{ height:8px; border-radius:99px; background:var(--card-2); margin:10px 0 8px; overflow:hidden; }
+  .fd-bar i{ display:block; height:100%; border-radius:99px; background:var(--teal); transition:width .3s; }
+  .fd-ok .fd-bar i{ background:var(--green); } .fd-warn .fd-bar i{ background:#F5C043; } .fd-bad .fd-bar i{ background:var(--red); }
+  .fd-bad .fd-meter-top strong{ color:var(--red-ink, var(--red)); }
+  .fd-meter-sub{ font-size:12px; color:var(--muted); line-height:1.6; }
+  .fd-decisions{ display:flex; flex-direction:column; gap:8px; }
+  .fd-dec{ border-radius:12px; padding:11px 13px; border:1px solid var(--border); border-inline-start:4px solid var(--teal); background:var(--card-2); margin-top:8px; }
+  .fd-decisions .fd-dec{ margin-top:0; }
+  .fd-dec-stop{ border-inline-start-color:var(--red); } .fd-dec-warn{ border-inline-start-color:#F5C043; }
+  .fd-dec-good{ border-inline-start-color:var(--green); } .fd-dec-info{ border-inline-start-color:var(--teal); }
+  .fd-dec-t{ font-weight:600; font-size:14px; }
+  .fd-dec-b{ font-size:13px; color:var(--muted); margin-top:4px; line-height:1.7; }
+  .fd-rules{ white-space:pre-wrap; font-family:var(--arabic); font-size:13px; line-height:1.9; margin:0; color:var(--text); background:var(--card-2); border-radius:12px; padding:12px 14px; }
+  .fd-float{ display:flex; gap:10px; flex-wrap:wrap; }
+  .fd-float select, .fd-float input{ flex:1 1 200px; }
+  .fd-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end; }
+  .fd-grid label, .fd-inline{ display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); }
+  .fd-inline{ max-width:260px; margin-top:12px; }
+  .fd-span{ grid-column:1 / -1; }
+  #view-funded select, #view-funded input[type=number], #view-funded input[type=date], #view-funded input[type=text]{
+    width:100%; min-height:44px; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--card-2); color:var(--text); font:inherit; font-size:15px; }
+  .fd-calc-out{ display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-top:14px; }
+  .fd-calc-out > div{ background:var(--card-2); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:4px; }
+  .fd-calc-out span{ font-size:12px; color:var(--muted); }
+  .fd-calc-out strong{ font-family:var(--display); font-size:20px; }
+  .fd-calc-out em{ font-style:normal; font-size:12px; color:var(--muted); }
+  .fd-calc-lots{ background:var(--purple-tint) !important; }
+  .fd-calc-lots strong{ color:var(--purple-soft); font-size:26px; }
+  .fd-rrs{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+  .fd-rr{ border:1px solid var(--border); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--muted); }
+  .fd-rr b{ font-size:15px; color:var(--green-ink, var(--green)); }
+  .fd-rr em{ font-style:normal; }
+  .fd-after{ font-size:13px; margin-top:12px; color:var(--muted); line-height:1.7; }
+  .fd-after b{ color:var(--text); }
+  .fd-row-btns{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .fd-row-btns button{ min-height:44px; }
+  .fd-chat{ display:flex; flex-direction:column; gap:12px; }
+  .fd-chat-log{ max-height:min(52vh, 460px); overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:4px; }
+  .fd-msg{ max-width:88%; padding:10px 13px; border-radius:14px; font-size:14px; line-height:1.75; }
+  .fd-msg-bot{ background:var(--card-2); align-self:flex-start; border-start-start-radius:4px; }
+  .fd-msg-me{ background:var(--purple); color:var(--on-accent); align-self:flex-end; border-start-end-radius:4px; }
+  .fd-chips, .fd-size-chips{ display:flex; gap:8px; flex-wrap:wrap; }
+  .fd-size-chips{ margin-bottom:14px; }
+  .fd-chip{ min-height:36px; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background:var(--card-2); color:var(--text); font:inherit; font-size:13px; cursor:pointer; }
+  .fd-chip.active{ background:var(--purple); border-color:var(--purple); color:var(--on-accent); }
+  .fd-chat-form{ display:flex; gap:8px; }
+  .fd-chat-form input{ flex:1 1 auto; min-width:0; }
+  .fd-chat-form button{ flex:0 0 auto; width:auto !important; min-height:44px; padding:0 20px; }
+  .fd-grid > button{ width:100%; min-height:44px; }
+  .fd-cards{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+  .fd-card{ border:1px solid var(--border); border-radius:var(--radius); padding:14px; background:var(--card-2); display:flex; flex-direction:column; gap:10px; }
+  .fd-card-head{ display:flex; justify-content:space-between; gap:8px; align-items:flex-start; font-size:14px; }
+  .fd-card-head span{ color:var(--muted); font-size:13px; }
+  .fd-stars{ color:#F5C043 !important; letter-spacing:1px; white-space:nowrap; }
+  .fd-price{ display:flex; align-items:baseline; gap:8px; }
+  .fd-price strong{ font-family:var(--display); font-size:22px; color:var(--purple-soft); }
+  .fd-price span{ font-size:12px; color:var(--muted); }
+  .fd-dl{ display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:0; font-size:13px; }
+  .fd-dl dt{ color:var(--muted); }
+  .fd-dl dd{ margin:0; text-align:end; font-weight:600; }
+  .fd-yes{ color:var(--green-ink, var(--green)); } .fd-no{ color:var(--red-ink, var(--red)); }
+  .fd-card-note{ font-size:12px; color:var(--muted); line-height:1.6; border-top:1px solid var(--border); padding-top:8px; }
+  .fd-payouts{ display:flex; flex-direction:column; gap:6px; margin:12px 0; }
+  .fd-payout{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; background:var(--card-2); font-size:14px; }
+  .fd-payout b{ margin-inline-start:auto; }
+  .fd-x{ min-height:32px; min-width:32px; padding:0; }
+  .fd-check{ display:flex; gap:8px; align-items:center; margin-top:12px; font-size:14px; }
+  .fd-preview .fd-rules{ margin-top:4px; }
+  .fd-banner{ border:1px solid #F5C043; background:color-mix(in srgb, #F5C043 10%, var(--card)); border-radius:var(--radius); padding:14px; margin-bottom:14px; }
+  .fd-banner-title{ font-weight:700; margin-bottom:6px; }
+  .fd-banner ul{ margin:6px 0; padding-inline-start:20px; font-size:13px; line-height:1.8; }
+  .fd-banner-sub{ font-size:12.5px; color:var(--muted); line-height:1.7; }
+  @media (max-width:600px){
+    .fd-tabs{ display:grid; grid-template-columns:repeat(3,1fr); overflow:visible; }
+    .fd-tab{ padding:8px 6px; }
+    .fd-size{ font-size:22px; }
+    .fd-head-risk{ width:100%; flex-direction:row; align-items:baseline; gap:8px; flex-wrap:wrap; }
+    .fd-rrs{ grid-template-columns:repeat(3,1fr); }
+    .fd-dl{ font-size:12.5px; }
+  }
 </style>
 </head>
 <body>
@@ -1627,6 +1736,11 @@
     <li><button class="menu-item active" data-view="dashboard" style="--item-accent:var(--purple-soft);">
       <span class="menu-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
       <span class="menu-item-label" data-i18n="nav.dashboard">لوحة التحكم</span>
+      <svg class="menu-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    </button></li>
+    <li><button class="menu-item" data-view="funded" style="--item-accent:#F5C043;">
+      <span class="menu-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+      <span class="menu-item-label" data-i18n="nav.funded">الحسابات الممولة</span>
       <svg class="menu-item-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
     </button></li>
     <li><button class="menu-item" data-view="calculator" style="--item-accent:var(--teal);">
@@ -1709,7 +1823,7 @@
         <span class="sidebar-status-dot" id="sidebarSyncDot"></span>
         <span id="sidebarSyncText" data-i18n="sidebar.offline">غير متصل</span>
       </span>
-      <span id="sidebarVersionText">v93</span>
+      <span id="sidebarVersionText">v94</span>
     </div>
   </div>
 </aside>
@@ -1964,6 +2078,15 @@
   </section>
 
   <!-- ===================== CALCULATOR ===================== -->
+  <!-- ===================== FUNDED ACCOUNTS ===================== -->
+  <section class="view" id="view-funded">
+    <div class="topbar">
+      <div><h1 data-i18n="fd.title">الحسابات الممولة</h1><p data-i18n="fd.subtitle">تابع تحديك، واعرف المتبقي من حدودك، وحجم صفقتك القادمة، وقرار اليوم</p><div class="fd-acc"><span data-i18n="fd.account">الحساب:</span> <b id="fdAccName"></b></div></div>
+    </div>
+    <div class="fd-tabs" id="fdTabs" role="tablist"></div>
+    <div id="fdBody"></div>
+  </section>
+
   <section class="view" id="view-calculator">
     <div class="topbar">
       <div><h1 data-i18n="calc.title">حاسبة حجم اللوت والمخاطر</h1><p data-i18n="calc.subtitle">احسب حجم اللوت المناسب بحيث تبقى خسارتك ثابتة في كل صفقة</p></div>
@@ -3232,6 +3355,7 @@ const TRANSLATIONS = {
     'calc.warnMinLot': 'حجم اللوت الناتج أقل من الحد الأدنى المعتاد (0.01) — زد وقف الخسارة أو مبلغ المخاطرة.',
     'calc.warnHighRisk': 'نسبة المخاطرة أعلى من 3% من رأس المال — أعلى من الحد الموصى به عادة (1%-2%).',
 
+    'nav.funded': 'الحسابات الممولة', 'fd.title': 'الحسابات الممولة', 'fd.subtitle': 'تابع تحديك، واعرف المتبقي من حدودك، وحجم صفقتك القادمة، وقرار اليوم', 'fd.account': 'الحساب:',
     'pc.title': 'حاسبة المحترفين — خطة إدارة رأس المال',
     'pc.subtitle': 'قسّم رأس مالك إلى دورات منضبطة واحسب المخاطرة والهدف لكل صفقة تلقائياً',
     'pc.inputData': 'إعدادات الخطة', 'pc.capital': 'رأس المال ($)',
@@ -3539,6 +3663,7 @@ const TRANSLATIONS = {
     'calc.warnMinLot': 'The resulting lot size is below the usual minimum (0.01) — increase your stop loss or risk amount.',
     'calc.warnHighRisk': 'Risk is above 3% of your balance — higher than the usual recommendation (1%-2%).',
 
+    'nav.funded': 'Funded Accounts', 'fd.title': 'Funded Accounts', 'fd.subtitle': 'Track your challenge, limits left, next position size and today\'s decision', 'fd.account': 'Account:',
     'pc.title': 'Pro Calculator — Capital Management Plan',
     'pc.subtitle': 'Split your capital into disciplined cycles and auto-calculate the risk and target per trade',
     'pc.inputData': 'Plan Settings', 'pc.capital': 'Capital ($)',
@@ -9202,6 +9327,780 @@ function cloudErrorMessage(err){
   };
   return map[code] || (err && err.message) || t('cloud.errGeneric');
 }
+</script>
+<script>
+/* =====================================================================
+   FUNDED ACCOUNTS (prop firm challenges)
+   Everything a trader needs on a funded / challenge account: the firm's
+   rules, a live tracker (daily loss, max loss, target, days), a lot-size
+   calculator that respects the remaining limits, a decision engine, an
+   offline assistant that answers questions from the account's own numbers,
+   prices in Omani rial with a comparison, and a payouts tracker.
+
+   Firm rules live in firms-rules.json next to index.html. A copy is built
+   in below so the page works offline; "Update rules" fetches the file
+   again. Each account keeps a snapshot of the rules it was bought under,
+   because firms usually keep old terms for existing accounts — when the
+   published rules change, the trader is asked before the new ones apply.
+   ===================================================================== */
+(function(){
+const FD_DEFAULT_RULES = {"version": "2026-12-20", "verifiedAt": "2026-12-20", "fx": {"USD_OMR": 0.3845, "EUR_OMR": 0.44, "fxDate": "2026-12-20"}, "firms": [{"id": "ftmo", "name": "FTMO", "since": 2015, "hq": "براغ، التشيك", "trust": 5, "trustNote": "الأقدم والأكثر استقراراً في قواعده؛ تعمل منذ 2015 دون توقف.", "url": "https://ftmo.com", "programs": [{"id": "ftmo-2step-swing", "name": "2-Step · Swing", "currency": "EUR", "phases": [{"key": "p1", "target": 10}, {"key": "p2", "target": 5}], "dailyPct": 5, "dailyCalc": "balance_midnight", "reset": "منتصف الليل بتوقيت وسط أوروبا CE(S)T", "maxPct": 10, "maxType": "static", "minDays": 4, "minDaysType": "trading", "leverage": "1:30", "weekend": {"eval": true, "funded": true}, "news": {"eval": "allowed", "funded": "allowed", "note": "لا قيود على الأخبار في حساب Swing، مع نصيحة الشركة بتجنب الإعلانات الكبرى."}, "split": {"base": 80, "max": 90, "note": "80% وترتفع إلى 90% عبر خطة التوسع."}, "payout": {"firstDays": 14, "everyDays": 14, "minAmount": null, "cap": null}, "refund": "تُسترد رسوم التحدي 100% مع أول سحب.", "inactivityDays": null, "perTradeCapPct": null, "bestDayPct": null, "sizes": [{"size": 10000, "price": 89}, {"size": 25000, "price": 250}, {"size": 50000, "price": 345}, {"size": 100000, "price": 540}, {"size": 200000, "price": 1080}], "tips": ["مناسب لمتداولي السوينغ: الصفقات خلال عطلة نهاية الأسبوع مسموحة حتى بعد التمويل.", "اختر نوع Swing عند الشراء؛ الحساب العادي لا يمكن تحويله إلى Swing لاحقاً."]}, {"id": "ftmo-2step-standard", "name": "2-Step · Standard", "currency": "EUR", "phases": [{"key": "p1", "target": 10}, {"key": "p2", "target": 5}], "dailyPct": 5, "dailyCalc": "balance_midnight", "reset": "منتصف الليل بتوقيت وسط أوروبا CE(S)T", "maxPct": 10, "maxType": "static", "minDays": 4, "minDaysType": "trading", "leverage": "1:100", "weekend": {"eval": true, "funded": false}, "news": {"eval": "allowed", "funded": "restricted", "note": "بعد التمويل: ممنوع فتح أو إغلاق صفقة قبل الخبر المهم بدقيقتين وبعده بدقيقتين."}, "split": {"base": 80, "max": 90, "note": "80% وترتفع إلى 90% عبر خطة التوسع."}, "payout": {"firstDays": 14, "everyDays": 14, "minAmount": null, "cap": null}, "refund": "تُسترد رسوم التحدي 100% مع أول سحب.", "inactivityDays": null, "perTradeCapPct": null, "bestDayPct": null, "sizes": [{"size": 10000, "price": 89}, {"size": 25000, "price": 250}, {"size": 50000, "price": 345}, {"size": 100000, "price": 540}, {"size": 200000, "price": 1080}], "tips": ["بعد التمويل يجب إغلاق الصفقات قبل عطلة نهاية الأسبوع."]}, {"id": "ftmo-1step", "name": "1-Step", "currency": "EUR", "phases": [{"key": "p1", "target": 10}], "dailyPct": 3, "dailyCalc": "balance_midnight", "reset": "منتصف الليل بتوقيت وسط أوروبا CE(S)T", "maxPct": 10, "maxType": "eod_trailing", "minDays": 0, "minDaysType": "trading", "leverage": "1:100", "weekend": {"eval": true, "funded": false}, "news": {"eval": "allowed", "funded": "restricted", "note": "بعد التمويل: ممنوع التنفيذ قبل الخبر المهم بدقيقتين وبعده بدقيقتين (الحساب العادي)."}, "split": {"base": 90, "max": 90, "note": "90% من البداية."}, "payout": {"firstDays": 14, "everyDays": 14, "minAmount": null, "cap": null}, "refund": "تحقق من شروط الاسترداد في موقع FTMO.", "inactivityDays": null, "perTradeCapPct": null, "bestDayPct": 50, "sizes": [{"size": 10000, "price": 79}, {"size": 25000, "price": 199}, {"size": 50000, "price": 319}, {"size": 100000, "price": 499}, {"size": 200000, "price": 999}], "tips": ["الخسارة القصوى متحركة: ترتفع مع أعلى رصيد في نهاية اليوم، فلا تبقى ثابتة عند الرصيد الابتدائي.", "قاعدة أفضل يوم: ربح أفضل يوم لا يتجاوز 50% من مجموع الربح."]}]}, {"id": "the5ers", "name": "The5ers", "since": 2016, "hq": "إسرائيل", "trust": 5, "trustNote": "سجل طويل قرابة 10 سنوات ومدفوعات موثّقة. شروط 50 و100 ألف تشددت في سبتمبر 2026.", "url": "https://the5ers.com/high-stakes/", "programs": [{"id": "t5-hs-classic", "name": "High Stakes · Classic", "currency": "USD", "phases": [{"key": "p1", "target": 8}, {"key": "p2", "target": 5}], "dailyPct": 5, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم", "maxPct": 10, "maxType": "static", "minDays": 3, "minDaysType": "profitable", "profitableDayPct": 0.5, "leverage": "1:100", "weekend": {"eval": true, "funded": true}, "news": {"eval": "restricted", "funded": "restricted", "note": "ممنوع التنفيذ قبل الخبر المهم بدقيقتين وبعده بدقيقتين."}, "split": {"base": 80, "max": 100, "note": "80% وترتفع مع التوسع حتى 100%."}, "payout": {"firstDays": 14, "everyDays": 14, "minAmount": 150, "cap": null}, "refund": "تُسترد الرسوم عند الوصول لحساب Pro.", "inactivityDays": 30, "perTradeCapPct": null, "bestDayPct": null, "sizes": [{"size": 2500, "price": 22}, {"size": 5000, "price": 39}, {"size": 10000, "price": 78}, {"size": 25000, "price": 195}, {"size": 50000, "price": 279, "dailyPct": 4, "maxPct": 8, "payoutCap": 3000, "minPayout": 300}, {"size": 100000, "price": 455, "dailyPct": 4, "maxPct": 8, "payoutCap": 4000, "minPayout": 500}], "tips": ["اليوم الرابح يجب أن يحقق 0.5% على الأقل من الرصيد الابتدائي.", "حسابات 50 و100 ألف: خسارة يومية 4% وقصوى 8% منذ سبتمبر 2026."]}, {"id": "t5-hs-new", "name": "High Stakes · New", "currency": "USD", "phases": [{"key": "p1", "target": 10}, {"key": "p2", "target": 5}], "dailyPct": 5, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم", "maxPct": 10, "maxType": "static", "minDays": 3, "minDaysType": "profitable", "profitableDayPct": 0.5, "leverage": "1:100", "weekend": {"eval": true, "funded": true}, "news": {"eval": "restricted", "funded": "restricted", "note": "ممنوع التنفيذ قبل الخبر المهم بدقيقتين وبعده بدقيقتين."}, "split": {"base": 80, "max": 100, "note": "80% وترتفع مع التوسع حتى 100%."}, "payout": {"firstDays": 14, "everyDays": 14, "minAmount": 150, "cap": null}, "refund": "تُسترد الرسوم عند الوصول لحساب Pro.", "inactivityDays": 30, "perTradeCapPct": null, "bestDayPct": null, "sizes": [{"size": 2500, "price": 19}, {"size": 5000, "price": 35}, {"size": 10000, "price": 69}, {"size": 25000, "price": 176}, {"size": 50000, "price": 249, "dailyPct": 4, "maxPct": 8, "payoutCap": 3000, "minPayout": 300}, {"size": 100000, "price": 405, "dailyPct": 4, "maxPct": 8, "payoutCap": 4000, "minPayout": 500}], "tips": ["أرخص من Classic لكن هدف المرحلة الأولى 10%."]}]}, {"id": "fundednext", "name": "FundedNext", "since": 2022, "hq": "الإمارات", "trust": 4, "trustNote": "حجم مدفوعات كبير وسحب سريع، لكنها أحدث وتغيّر بعض قواعدها.", "url": "https://fundednext.com/cfds/stellar-2-step", "programs": [{"id": "fn-stellar-2step", "name": "Stellar 2-Step", "currency": "USD", "phases": [{"key": "p1", "target": 8}, {"key": "p2", "target": 5}], "dailyPct": 5, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم", "maxPct": 10, "maxType": "static", "minDays": 5, "minDaysType": "trading", "leverage": "1:30", "weekend": {"eval": true, "funded": true}, "news": {"eval": "allowed", "funded": "partial", "note": "مسموح، لكن بعد التمويل يُحتسب 40% فقط من ربح الصفقات وقت الخبر."}, "split": {"base": 80, "max": 95, "note": "80% و90% مع التوسع، و95% بإضافة مدفوعة."}, "payout": {"firstDays": 21, "everyDays": 14, "minAmount": null, "cap": null}, "refund": "تُسترد الرسوم مع أول سحب.", "inactivityDays": 60, "perTradeCapPct": 3, "perTradeCapNote": "بعد التمويل: لا تتجاوز المخاطرة المفتوحة 3% في أي وقت.", "bestDayPct": null, "sizes": [{"size": 6000, "price": 59.99}, {"size": 15000, "price": 119.99}, {"size": 25000, "price": 199.99}, {"size": 50000, "price": 299.99}, {"size": 100000, "price": 549.99}, {"size": 200000, "price": 1099.99}], "tips": ["الأسعار المعروضة هي السعر الأساسي؛ عليها خصومات متكررة."]}, {"id": "fn-stellar-1step", "name": "Stellar 1-Step", "currency": "USD", "phases": [{"key": "p1", "target": 10}], "dailyPct": 3, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم", "maxPct": 6, "maxType": "static", "minDays": 2, "minDaysType": "trading", "leverage": "1:30", "weekend": {"eval": true, "funded": true}, "news": {"eval": "allowed", "funded": "partial", "note": "مسموح، لكن بعد التمويل يُحتسب 40% فقط من ربح الصفقات وقت الخبر."}, "split": {"base": 80, "max": 95, "note": "80% و90% مع التوسع، و95% بإضافة مدفوعة."}, "payout": {"firstDays": 7, "everyDays": 7, "minAmount": null, "cap": null}, "refund": "تُسترد الرسوم مع أول سحب.", "inactivityDays": 60, "perTradeCapPct": 3, "perTradeCapNote": "بعد التمويل: لا تتجاوز المخاطرة المفتوحة 3% في أي وقت.", "bestDayPct": null, "sizes": [{"size": 6000, "price": 59.99}, {"size": 15000, "price": 119.99}, {"size": 25000, "price": 199.99}, {"size": 50000, "price": 299.99}, {"size": 100000, "price": 549.99}, {"size": 200000, "price": 1099.99}], "tips": ["حدود ضيقة: يومية 3% وقصوى 6%."]}]}, {"id": "fundingpips", "name": "FundingPips", "since": 2022, "hq": "دبي، الإمارات", "trust": 3, "trustNote": "رخيصة وكبيرة، لكنها غيّرت قواعدها مرات كثيرة في 2026 وعليها شكاوى من إغلاق حسابات.", "url": "https://fundingpips.com", "programs": [{"id": "fp-2step-standard", "name": "2 Step Standard", "currency": "USD", "phases": [{"key": "p1", "target": 8}, {"key": "p2", "target": 5}], "dailyPct": 5, "dailyCalc": "max_balance_equity", "reset": "منتصف الليل بتوقيت الخادم", "maxPct": 10, "maxType": "static", "minDays": 3, "minDaysType": "trading", "leverage": "1:100", "weekend": {"eval": true, "funded": false}, "news": {"eval": "allowed", "funded": "restricted", "note": "بعد التمويل: قيود على التداول قبل الأخبار المهمة وبعدها للعملة المتأثرة."}, "split": {"base": 80, "max": 100, "note": "حسب دورة السحب: أسبوعي 60%، كل أسبوعين 80%، عند الطلب 90%، شهري 100%."}, "payout": {"firstDays": 14, "everyDays": 14, "minAmount": null, "cap": null}, "refund": "تُسترد الرسوم بعد رابع سحب.", "inactivityDays": 30, "perTradeCapPct": 2, "perTradeCapSmallPct": 3, "perTradeCapNote": "بعد التمويل (حسب تاريخ الشراء): حد المخاطرة لكل فكرة صفقة 3% للحسابات أقل من 50 ألف، و2% من 50 ألف فأكثر.", "bestDayPct": null, "sizes": [{"size": 5000, "price": 36}, {"size": 10000, "price": 66}, {"size": 25000, "price": 156}, {"size": 50000, "price": 289}, {"size": 100000, "price": 529}], "tips": ["بعد التمويل تُغلق الصفقات تلقائياً قبل عطلة نهاية الأسبوع، فلا تناسب السوينغ الطويل.", "قواعدها تتغير كثيراً؛ راجعها قبل كل شراء."]}]}]};
+const FD_RULES_KEY = 'mrmahmood_firm_rules_v1';
+const FD_RULES_URL = './firms-rules.json';
+
+let fdRules = FD_DEFAULT_RULES;
+try{
+  const saved = JSON.parse(localStorage.getItem(FD_RULES_KEY) || 'null');
+  if(saved && saved.firms && String(saved.version) >= String(FD_DEFAULT_RULES.version)) fdRules = saved;
+}catch(e){}
+
+let fdTab = 'track';
+let fdChat = [];
+let fdEditing = false;
+let fdCalc = { pair: 'EUR/USD', sl: 50, riskPct: null };
+let fdPriceSize = 100000;
+
+const L = (ar, en) => (typeof currentLang !== 'undefined' && currentLang === 'en') ? en : ar;
+const esc = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s);
+const money = (n, d) => {
+  const v = Number(n) || 0;
+  const s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d ?? 0, maximumFractionDigits: d ?? 0 });
+  // isolate so the sign and $ stay in place inside Arabic (RTL) text
+  return '\u2066' + (v < 0 ? '-$' : '$') + s + '\u2069';
+};
+const num = (n, d=2) => (Number(n)||0).toLocaleString('en-US', { maximumFractionDigits: d });
+const pct = (n, d=1) => (Number(n)||0).toLocaleString('en-US', { maximumFractionDigits: d }) + '%';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dateKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const todayKey = () => dateKey(new Date());
+const daysBetween = (a, b) => Math.floor((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+const fdDays = n => (typeof countDays === 'function') ? countDays(n) : n + ' يوماً';
+const sizeLabel = s => s >= 1000 ? (s/1000).toLocaleString('en-US') + 'K' : String(s);
+const toArabicDigitsSafe = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.');
+
+/* ------------------------------ rules ------------------------------ */
+function fdFirm(id){ return fdRules.firms.find(f => f.id === id); }
+function fdProgram(pid){
+  for(const f of fdRules.firms){ const p = f.programs.find(x => x.id === pid); if(p) return { firm: f, program: p }; }
+  return null;
+}
+// The rules for one program at one size (some firms tighten limits on big sizes).
+function fdResolve(pid, size){
+  const fp = fdProgram(pid); if(!fp) return null;
+  const p = fp.program;
+  const s = p.sizes.find(x => x.size === Number(size)) || p.sizes[0];
+  const r = JSON.parse(JSON.stringify(p));
+  delete r.sizes; delete r.tips;
+  r.firmId = fp.firm.id; r.firmName = fp.firm.name; r.size = s.size; r.price = s.price;
+  if(s.dailyPct != null) r.dailyPct = s.dailyPct;
+  if(s.maxPct != null) r.maxPct = s.maxPct;
+  r.payout = Object.assign({}, r.payout);
+  if(s.payoutCap != null) r.payout.cap = s.payoutCap;
+  if(s.minPayout != null) r.payout.minAmount = s.minPayout;
+  if(r.perTradeCapSmallPct != null && s.size < 50000) r.perTradeCapPct = r.perTradeCapSmallPct;
+  return r;
+}
+function fdToOMR(price, cur){
+  const fx = fdRules.fx || {};
+  const rate = cur === 'EUR' ? (fx.EUR_OMR || 0.44) : (fx.USD_OMR || 0.3845);
+  return price * rate;
+}
+const RULE_FIELDS = [
+  ['dailyPct', ()=>L('الخسارة اليومية %','Daily loss %')], ['maxPct', ()=>L('الخسارة القصوى %','Max loss %')],
+  ['maxType', ()=>L('نوع الخسارة القصوى','Max loss type')], ['minDays', ()=>L('أقل عدد أيام','Min days')],
+  ['leverage', ()=>L('الرافعة','Leverage')], ['perTradeCapPct', ()=>L('حد المخاطرة للصفقة %','Per-trade cap %')],
+  ['inactivityDays', ()=>L('مدة الخمول','Inactivity days')], ['price', ()=>L('السعر','Price')],
+];
+function fdRuleDiff(oldR, newR){
+  if(!oldR || !newR) return [];
+  const out = [];
+  RULE_FIELDS.forEach(([k, label]) => { if(JSON.stringify(oldR[k]) !== JSON.stringify(newR[k])) out.push(label() + ': ' + (oldR[k] ?? '—') + ' ← ' + (newR[k] ?? '—')); });
+  (newR.phases || []).forEach((ph, i) => { const o = (oldR.phases || [])[i]; if(!o || o.target !== ph.target) out.push(L('هدف ','Target ') + fdPhaseName(ph.key) + ': ' + (o ? o.target : '—') + '% ← ' + ph.target + '%'); });
+  if(JSON.stringify(oldR.weekend) !== JSON.stringify(newR.weekend)) out.push(L('قاعدة عطلة نهاية الأسبوع تغيّرت','Weekend rule changed'));
+  if(JSON.stringify(oldR.news) !== JSON.stringify(newR.news)) out.push(L('قاعدة الأخبار تغيّرت','News rule changed'));
+  if(JSON.stringify(oldR.split) !== JSON.stringify(newR.split)) out.push(L('نسبة الأرباح: ','Profit split: ') + oldR.split.base + '% ← ' + newR.split.base + '%');
+  if(JSON.stringify(oldR.payout) !== JSON.stringify(newR.payout)) out.push(L('شروط السحب تغيّرت','Payout terms changed'));
+  return out;
+}
+function fdPhaseName(k){ return k === 'p1' ? L('المرحلة 1','Phase 1') : k === 'p2' ? L('المرحلة 2','Phase 2') : L('حساب ممول','Funded'); }
+
+/* ----------------------------- account ----------------------------- */
+function fdAcc(){ return (typeof getActiveAccount === 'function') ? getActiveAccount() : null; }
+let fdSaveTimer = null;
+function fdSave(){
+  if(typeof saveAccountsToStorage === 'function') saveAccountsToStorage();
+  clearTimeout(fdSaveTimer);
+  fdSaveTimer = setTimeout(() => {
+    try{ if(typeof cloudSyncConfigured !== 'undefined' && cloudSyncConfigured && typeof cloudUser !== 'undefined' && cloudUser) pushToCloud(); }catch(e){}
+  }, 800);
+}
+
+/* --------------------------- calculations --------------------------- */
+function fdJournalStats(cfg){
+  const list = (fdAcc()?.trades || []).filter(t => typeof t.pl === 'number' || !isNaN(parseFloat(t.pl)));
+  const pls = list.map(t => parseFloat(t.pl)).filter(v => v !== 0 && !isNaN(v));
+  const wins = pls.filter(v => v > 0), losses = pls.filter(v => v < 0);
+  if(pls.length >= 10 && wins.length && losses.length){
+    const avgW = wins.reduce((a,b)=>a+b,0)/wins.length, avgL = Math.abs(losses.reduce((a,b)=>a+b,0)/losses.length);
+    return { source: 'journal', n: pls.length, winRate: wins.length/pls.length*100, rr: avgW/avgL };
+  }
+  return { source: 'manual', n: pls.length, winRate: Number(cfg.winRate) || 60, rr: Number(cfg.avgRR) || 2 };
+}
+
+function fdCompute(acc){
+  const cfg = acc.funded, r = cfg.rules, size = Number(r.size);
+  const start = cfg.phaseStart || todayKey(), today = todayKey();
+  const trades = (acc.trades || []).filter(t => t.date && t.date >= start && t.date <= today)
+    .map(t => ({ date: t.date, pl: parseFloat(t.pl) || 0 }));
+  const byDay = {};
+  trades.forEach(t => { byDay[t.date] = (byDay[t.date] || 0) + t.pl; });
+  const days = Object.keys(byDay).sort();
+  const closedPL = trades.reduce((s,t) => s + t.pl, 0);
+  const balance = size + closedPL;
+  const todayPL = byDay[today] || 0;
+  const dayStartBal = balance - todayPL;
+
+  const autoFloat = (acc.openPositions || []).reduce((s,p) => s + (parseFloat(p.unrealizedPL) || 0), 0);
+  const floating = cfg.floatMode === 'manual' ? (Number(cfg.floatingPL) || 0) : autoFloat;
+  const equity = balance + floating;
+
+  const dailyAmt = size * r.dailyPct / 100;
+  const dailyFloor = dayStartBal - dailyAmt;
+  const dailyRoom = equity - dailyFloor;
+
+  let maxRef = size;
+  if(r.maxType === 'eod_trailing'){
+    let run = size;
+    days.filter(d => d < today).forEach(d => { run += byDay[d]; maxRef = Math.max(maxRef, run); });
+  }
+  const maxAmt = size * r.maxPct / 100;
+  const maxFloor = maxRef - maxAmt;
+  const maxRoom = equity - maxFloor;
+
+  const phase = cfg.phase;
+  const ph = (r.phases || []).find(p => p.key === phase);
+  const targetPct = ph ? ph.target : 0;
+  const targetAmt = size * targetPct / 100;
+  const progress = closedPL;
+  const targetLeft = Math.max(0, targetAmt - progress);
+
+  const tradingDays = days.length;
+  const profDayMin = size * (r.profitableDayPct || 0.5) / 100;
+  const profitableDays = days.filter(d => byDay[d] >= profDayMin).length;
+  const daysDone = r.minDaysType === 'profitable' ? profitableDays : tradingDays;
+  const daysNeed = phase === 'funded' ? 0 : (r.minDays || 0);
+
+  let bestDayShare = null;
+  if(r.bestDayPct && closedPL > 0){
+    const best = Math.max(0, ...days.map(d => byDay[d]));
+    bestDayShare = best / closedPL * 100;
+  }
+
+  const lastTrade = (acc.trades || []).map(t => t.date).filter(Boolean).sort().pop() || null;
+  const lastN = (acc.trades || []).filter(t => t.date).slice().sort((a,b) => (a.date < b.date ? 1 : -1)).slice(0, 3);
+  const lossStreak = lastN.length === 3 && lastN.every(t => (parseFloat(t.pl) || 0) < 0);
+
+  // risk plan
+  const base = Number(cfg.riskPct) || 1, boost = Number(cfg.boostPct) || base, boostAfter = Number(cfg.boostAfterPct) || 3;
+  const gainPct = closedPL / size * 100;
+  let planPct = (phase !== 'funded' && gainPct >= boostAfter) ? boost : base;
+  if(lossStreak) planPct = planPct / 2;
+  let riskAmt = size * planPct / 100;
+  const caps = [{ v: riskAmt, why: 'plan' }];
+  if(r.perTradeCapPct && phase === 'funded') caps.push({ v: size * r.perTradeCapPct / 100 * 0.9, why: 'firmcap' });
+  caps.push({ v: Math.max(0, dailyRoom * 0.8), why: 'daily' });
+  caps.push({ v: Math.max(0, maxRoom / 4), why: 'max' });
+  const cap = caps.reduce((a,b) => b.v < a.v ? b : a);
+  const safeRisk = Math.max(0, cap.v);
+
+  const stats = fdJournalStats(cfg);
+  const expR = (stats.winRate/100) * stats.rr - (1 - stats.winRate/100);
+  const tradesToTarget = (expR > 0 && riskAmt > 0) ? Math.ceil(targetLeft / (expR * riskAmt)) : null;
+  const perWeek = Number(cfg.tradesPerWeek) || 1.5;
+  const weeksToTarget = tradesToTarget != null ? tradesToTarget / perWeek : null;
+
+  const breached = dailyRoom <= 0 ? 'daily' : maxRoom <= 0 ? 'max' : null;
+  const passed = phase !== 'funded' && progress >= targetAmt && daysDone >= daysNeed && !breached;
+  const targetHit = phase !== 'funded' && progress >= targetAmt;
+
+  const fundedDays = phase === 'funded' ? daysBetween(start, today) : 0;
+  const payoutDue = phase === 'funded' ? Math.max(0, (r.payout.firstDays || 14) - fundedDays) : null;
+
+  return { size, start, today, byDay, days, closedPL, balance, todayPL, dayStartBal, floating, autoFloat, equity,
+    dailyAmt, dailyFloor, dailyRoom, maxAmt, maxFloor, maxRoom, maxRef, phase, targetPct, targetAmt, progress, targetLeft,
+    tradingDays, profitableDays, daysDone, daysNeed, profDayMin, bestDayShare, lastTrade, lossStreak,
+    planPct, riskAmt, safeRisk, capWhy: cap.why, gainPct, stats, expR, tradesToTarget, weeksToTarget,
+    breached, passed, targetHit, fundedDays, payoutDue };
+}
+
+/* --------------------------- decision engine --------------------------- */
+function fdDecisions(acc, c){
+  const r = acc.funded.rules, out = [];
+  const add = (level, title, body) => out.push({ level, title, body });
+  const dow = new Date().getDay();
+  const weekendOK = c.phase === 'funded' ? r.weekend.funded : r.weekend.eval;
+
+  if(c.breached === 'daily') add('stop', L('تجاوزت حد الخسارة اليومية','Daily loss limit breached'),
+    L('حسب أرقامك كُسر الحد اليومي. تأكد من لوحة الشركة، وإن كان صحيحاً فالحساب غالباً انتهى. لا تفتح أي صفقة.','By your numbers the daily limit is broken. Check the firm dashboard; do not open any trade.'));
+  if(c.breached === 'max') add('stop', L('تجاوزت حد الخسارة القصوى','Max loss limit breached'),
+    L('حسب أرقامك كُسر الحد الأقصى. تأكد من لوحة الشركة.','By your numbers the max loss is broken. Check the firm dashboard.'));
+  if(c.passed) add('good', L('اجتزت '+fdPhaseName(c.phase)+' 🎉','You passed '+fdPhaseName(c.phase)+' 🎉'),
+    L('حققت الهدف وأكملت الأيام المطلوبة. أغلق كل الصفقات المفتوحة وانتظر مراجعة الشركة، ثم حدّث المرحلة من الإعداد.','Target and days done. Close all positions, wait for the firm review, then update the phase in Setup.'));
+  else if(c.targetHit && c.daysDone < c.daysNeed){
+    const left = c.daysNeed - c.daysDone;
+    add('warn', L('الهدف تحقق، باقي '+left+' '+(r.minDaysType==='profitable'?'أيام رابحة':'أيام تداول'),'Target hit, '+left+' more '+(r.minDaysType==='profitable'?'profitable':'trading')+' days needed'),
+      r.minDaysType === 'profitable'
+        ? L('تحتاج أياماً يحقق كل منها ربحاً مغلقاً لا يقل عن '+money(c.profDayMin)+'. ادخل بمخاطرة صغيرة (0.25%–0.5%) لتحميه.','Each day needs at least '+money(c.profDayMin)+' closed profit. Use small risk (0.25–0.5%).')
+        : L('افتح صفقة صغيرة جداً (0.1% مخاطرة) في كل يوم متبقٍ لإكمال الأيام دون تعريض الربح للخطر.','Open a tiny trade (0.1% risk) on each remaining day to complete them without risking the profit.'));
+  }
+  if(!c.breached){
+    if(c.dailyRoom < c.riskAmt) add('stop', L('لا تدخل صفقة جديدة اليوم','No new trade today'),
+      L('المتبقي من حدك اليومي '+money(c.dailyRoom)+' أقل من مخاطرة صفقة واحدة ('+money(c.riskAmt)+'). خسارة واحدة قد تنهي الحساب.','Daily room '+money(c.dailyRoom)+' is less than one trade risk ('+money(c.riskAmt)+').'));
+    else if(c.dailyRoom < c.riskAmt * 2) add('warn', L('صفقة واحدة فقط اليوم كحد أقصى','At most one more trade today'),
+      L('المتبقي اليومي يكفي لخسارة واحدة فقط بمخاطرتك الحالية.','Daily room covers only one loss at your current risk.'));
+    if(c.maxRoom < c.riskAmt * 4) add('warn', L('خفّض المخاطرة: اقتربت من الحد الأقصى','Cut risk: close to max loss'),
+      L('المتبقي حتى الخسارة القصوى '+money(c.maxRoom)+'. المقترح ألا تتجاوز '+money(c.maxRoom/5)+' للصفقة.','Room to max loss is '+money(c.maxRoom)+'. Keep risk under '+money(c.maxRoom/5)+'.'));
+  }
+  if(c.lossStreak) add('warn', L('3 خسائر متتالية: المخاطرة نصفها','3 losses in a row: half risk'),
+    L('خفّضت المخاطرة المقترحة إلى النصف تلقائياً حتى تربح صفقة. هذه أفضل حماية من سلسلة الخسائر.','Suggested risk is halved until your next win.'));
+  if(!c.breached && c.phase !== 'funded' && !c.targetHit){
+    const base = Number(acc.funded.riskPct)||1, boost = Number(acc.funded.boostPct)||base, after = Number(acc.funded.boostAfterPct)||3;
+    if(boost > base && c.gainPct >= after) add('good', L('يمكنك العمل بمخاطرة '+boost+'%','You may use '+boost+'% risk'),
+      L('ربحت '+pct(c.gainPct)+' وهو فوق '+after+'%، فصار عندك هامش أمان. لا تتجاوز '+boost+'%.','You are up '+pct(c.gainPct)+', above '+after+'%. Do not exceed '+boost+'%.'));
+    else if(boost > base) add('info', L('التزم بمخاطرة '+base+'% الآن','Stay at '+base+'% risk for now'),
+      L('ارفعها إلى '+boost+'% بعد أن تربح '+after+'% (باقي '+money(c.size*after/100 - c.closedPL)+').','Raise to '+boost+'% after +'+after+'%.'));
+  }
+  if(c.bestDayShare != null && c.bestDayShare > r.bestDayPct) add('warn', L('قاعدة أفضل يوم','Best Day rule'),
+    L('ربح أفضل يوم = '+pct(c.bestDayShare,0)+' من مجموع ربحك، والحد '+r.bestDayPct+'%. أضف أرباحاً في أيام أخرى قبل طلب التقييم.','Best day is '+pct(c.bestDayShare,0)+' of total profit; limit '+r.bestDayPct+'%.'));
+  if(!weekendOK && (dow === 5 || dow === 4)) add('warn', L('أغلق صفقاتك قبل عطلة نهاية الأسبوع','Close positions before the weekend'),
+    L('هذه المرحلة لا تسمح بإبقاء الصفقات خلال العطلة.','This phase does not allow weekend holding.'));
+  if(weekendOK && dow === 5) add('info', L('العطلة مسموحة، لكن احذر الفجوة','Weekend allowed — mind the gap'),
+    L('فجوة افتتاح الاثنين قد تتجاوز وقف الخسارة. تأكد أن خسارة الفجوة لا تكسر حدك اليومي.','A Monday gap can skip your stop. Make sure it cannot break the daily limit.'));
+  if(r.news && (c.phase === 'funded' ? r.news.funded : r.news.eval) !== 'allowed') add('info', L('تذكير الأخبار','News reminder'), r.news.note || '');
+  if(r.inactivityDays && c.lastTrade){
+    const idle = daysBetween(c.lastTrade, c.today);
+    if(idle >= r.inactivityDays - 7) add(idle >= r.inactivityDays ? 'stop' : 'warn', L('تنبيه الخمول','Inactivity warning'),
+      L('آخر صفقة منذ '+fdDays(idle)+'، والحد '+fdDays(r.inactivityDays)+'. افتح صفقة صغيرة قبل أن يُغلق الحساب.','Last trade '+idle+' days ago; limit '+r.inactivityDays+'.'));
+  }
+  if(c.phase === 'funded'){
+    if(c.payoutDue === 0 && c.closedPL > 0) add('good', L('يمكنك طلب السحب','Payout available'),
+      L('حصتك الآن تقريباً '+money(c.closedPL * (acc.funded.split || r.split.base) / 100)+'.','Your share is about '+money(c.closedPL * (acc.funded.split || r.split.base) / 100)+'.'));
+    else if(c.payoutDue > 0) add('info', L('أول سحب بعد '+fdDays(c.payoutDue),'First payout in '+c.payoutDue+' days'), '');
+  }
+  if(!out.length) add('good', L('كل شيء ضمن القواعد','All within the rules'),
+    L('المخاطرة المقترحة للصفقة القادمة '+money(c.safeRisk)+' ('+pct(c.safeRisk/c.size*100,2)+').','Suggested next trade risk '+money(c.safeRisk)+'.'));
+  const order = { stop: 0, warn: 1, good: 2, info: 3 };
+  return out.sort((a,b) => order[a.level] - order[b.level]);
+}
+
+/* ------------------------------ lot calc ------------------------------ */
+function fdPipValue(pair){ return (typeof PAIRS !== 'undefined' && PAIRS[pair]) || 10; }
+function fdLots(riskAmt, slPips, pair){
+  const pv = fdPipValue(pair);
+  if(!slPips || slPips <= 0) return 0;
+  return Math.floor((riskAmt / (slPips * pv)) * 100) / 100;
+}
+
+/* ------------------------------ assistant ------------------------------ */
+function fdFindPair(text){
+  const t = text.toUpperCase().replace(/\s+/g, '');
+  if(/ذهب|GOLD|XAU/.test(text.toUpperCase())) return Object.keys(PAIRS).find(p => p.startsWith('XAU'));
+  if(/فضة|SILVER|XAG/.test(text.toUpperCase())) return Object.keys(PAIRS).find(p => p.startsWith('XAG'));
+  return Object.keys(PAIRS).find(p => t.includes(p.replace('/', '').split(' ')[0]));
+}
+function fdAnswer(q){
+  const acc = fdAcc();
+  const text = toArabicDigitsSafe(q).trim();
+  const low = text.toLowerCase();
+  const has = (...words) => words.some(w => low.includes(w));
+  const numbers = (text.match(/\d+(\.\d+)?/g) || []).map(Number);
+
+  if(has('سعر','أسعار','اسعار','كم يكلف','تكلفة','ريال','price','cost')){
+    const size = numbers.find(n => n >= 1000) || (numbers.find(n => n >= 5 && n <= 200) ? numbers.find(n => n >= 5 && n <= 200) * 1000 : (acc?.funded?.rules?.size || 100000));
+    const rows = [];
+    fdRules.firms.forEach(f => f.programs.forEach(p => { const s = p.sizes.find(x => x.size === size); if(s) rows.push('• ' + f.name + ' ' + p.name + ': ' + num(s.price) + ' ' + p.currency + ' ≈ ' + num(fdToOMR(s.price, p.currency), 1) + L(' ر.ع',' OMR')); }));
+    return rows.length ? L('أسعار حساب '+sizeLabel(size)+':\n','Prices for '+sizeLabel(size)+':\n') + rows.join('\n') + L('\n\nالأسعار تقريبية وقد تتغير مع العروض.','\n\nApproximate; promotions change them.')
+      : L('لا توجد أسعار محفوظة لهذا الحجم. جرّب 10 أو 25 أو 50 أو 100 ألف.','No saved prices for that size.');
+  }
+  if(has('قارن','مقارنة','أفضل شركة','افضل شركة','أنسب','انسب','compare','best firm')){
+    return L('للموثوقية العالية: FTMO ثم The5ers.\n• للسوينغ وصفقات العطلة: FTMO 2-Step Swing (لا قيود على العطلة والأخبار بعد التمويل).\n• هدف أسهل ورافعة أعلى: The5ers Classic (لكن 50 و100 ألف صارت 4% يومي و8% قصوى).\n• FundingPips تغلق الصفقات قبل العطلة بعد التمويل، فلا تناسب السوينغ الطويل.\nافتح تبويب «المقارنة» لترى الجدول كاملاً بالريال.',
+      'Most reliable: FTMO, then The5ers. For swing/weekend holds: FTMO 2-Step Swing. Open the Compare tab for the full table.');
+  }
+  if(!acc || !acc.funded || !acc.funded.rules){
+    return L('هذا الحساب غير مربوط بتحدٍ ممول بعد. افتح «الإعداد» واختر الشركة والبرنامج والحجم، وبعدها أستطيع الإجابة عن المتبقي والحجم والقرار.','This account is not linked to a challenge yet. Open Setup first.');
+  }
+  const r = acc.funded.rules, c = fdCompute(acc);
+
+  if(has('لوت','حجم','lot','size') || (fdFindPair(text) && numbers.length)){
+    const pair = fdFindPair(text) || fdCalc.pair;
+    const sl = numbers.find(n => n > 0 && n < 5000) || fdCalc.sl;
+    const riskMatch = text.match(/(\d+(\.\d+)?)\s*%/);
+    const risk = riskMatch ? c.size * Number(riskMatch[1]) / 100 : c.safeRisk;
+    const lots = fdLots(risk, sl, pair);
+    return L('على '+pair+' بوقف '+sl+' نقطة ومخاطرة '+money(risk)+':\nحجم اللوت = '+num(lots)+' لوت.\nإن خسرت: يبقى لك اليوم '+money(c.dailyRoom - risk)+' وحتى الحد الأقصى '+money(c.maxRoom - risk)+'.',
+      pair+', SL '+sl+' pips, risk '+money(risk)+': '+num(lots)+' lots.');
+  }
+  if(has('أدخل','ادخل','أفتح','افتح صفقة','هل أتداول','هل اتداول','قرار','should i','enter')){
+    const d = fdDecisions(acc, c)[0];
+    return d.title + (d.body ? '\n' + d.body : '') + L('\n\nالمخاطرة المقترحة الآن: ','\n\nSuggested risk now: ') + money(c.safeRisk) + ' (' + pct(c.safeRisk/c.size*100, 2) + ')';
+  }
+  if(has('يومي','اليوم','daily','today')){
+    return L('الحد اليومي '+r.dailyPct+'% = '+money(c.dailyAmt)+'.\nربح/خسارة اليوم: '+money(c.todayPL)+(c.floating?' والعائم '+money(c.floating):'')+'.\nالمتبقي قبل كسر الحد اليومي: '+money(c.dailyRoom)+'.\nيُعاد الحساب '+r.reset+'.',
+      'Daily limit '+r.dailyPct+'% = '+money(c.dailyAmt)+'. Today: '+money(c.todayPL)+'. Room left: '+money(c.dailyRoom)+'.');
+  }
+  if(has('قصوى','الأقصى','الاقصى','الحد الكلي','max','drawdown')){
+    return L('الخسارة القصوى '+r.maxPct+'% ('+(r.maxType==='static'?'ثابتة من الرصيد الابتدائي':'متحركة مع أعلى رصيد نهاية يوم')+').\nأدنى قيمة مسموحة للحساب: '+money(c.maxFloor)+'.\nالمتبقي: '+money(c.maxRoom)+' = نحو '+Math.max(0, Math.floor(c.maxRoom / (c.riskAmt||1)))+' خسائر بمخاطرتك الحالية.',
+      'Max loss '+r.maxPct+'%. Floor '+money(c.maxFloor)+'. Room '+money(c.maxRoom)+'.');
+  }
+  if(has('هدف','الهدف','target','كم باقي','متى أنجح','متى انجح')){
+    if(c.phase === 'funded') return L('أنت في الحساب الممول، لا يوجد هدف. ربحك الحالي '+money(c.closedPL)+'.','Funded: no target. Profit '+money(c.closedPL)+'.');
+    const est = c.tradesToTarget != null ? L('\nبنسبة نجاح '+pct(c.stats.winRate,0)+' وعائد 1:'+num(c.stats.rr,1)+' تحتاج قرابة '+(typeof pcCount==='function'?pcCount(c.tradesToTarget,'trade'):c.tradesToTarget+' صفقة')+' ≈ '+num(c.weeksToTarget,1)+' أسبوع.','\n~'+c.tradesToTarget+' trades ≈ '+num(c.weeksToTarget,1)+' weeks.') : '';
+    return L('هدف '+fdPhaseName(c.phase)+': '+c.targetPct+'% = '+money(c.targetAmt)+'.\nحققت '+money(c.progress)+' ('+pct(c.progress/c.targetAmt*100,0)+').\nالباقي '+money(c.targetLeft)+'.','Target '+money(c.targetAmt)+', done '+money(c.progress)+', left '+money(c.targetLeft)+'.') + est;
+  }
+  if(has('أيام','ايام','days')){
+    return L((r.minDaysType==='profitable'?'الأيام الرابحة (كل يوم ≥ '+money(c.profDayMin)+')':'أيام التداول')+': '+c.daysDone+' من '+c.daysNeed+'.',(r.minDaysType==='profitable'?'Profitable days':'Trading days')+': '+c.daysDone+'/'+c.daysNeed);
+  }
+  if(has('سحب','أسحب','اسحب','ارباح','أرباح','payout','withdraw')){
+    const share = acc.funded.split || r.split.base;
+    return L('نسبتك '+share+'%. '+r.split.note+'\nأول سحب بعد '+fdDays(r.payout.firstDays)+' من التمويل، ثم كل '+fdDays(r.payout.everyDays)+'.'+(r.payout.minAmount?'\nأقل مبلغ للسحب '+money(r.payout.minAmount)+'.':'')+(r.payout.cap?'\nالحد الأعلى للسحب في الدورة '+money(r.payout.cap)+'.':'')+'\n'+r.refund+(c.phase==='funded'?'\nحصتك من الربح الحالي ≈ '+money(Math.max(0,c.closedPL)*share/100)+'.':''),
+      'Split '+share+'%. First payout after '+r.payout.firstDays+' days, then every '+r.payout.everyDays+'.');
+  }
+  if(has('خبر','أخبار','اخبار','news')){
+    return L('في التقييم: '+(r.news.eval==='allowed'?'مسموح.':'عليه قيود.')+'\nبعد التمويل: '+(r.news.funded==='allowed'?'مسموح.':r.news.funded==='partial'?'مسموح مع احتساب جزئي للربح.':'عليه قيود.')+'\n'+(r.news.note||''),'News — eval: '+r.news.eval+', funded: '+r.news.funded+'. '+(r.news.note||''));
+  }
+  if(has('عطلة','الويكند','ويكند','نهاية الأسبوع','نهاية الاسبوع','weekend')){
+    return L('إبقاء الصفقات خلال عطلة نهاية الأسبوع:\n• في التقييم: '+(r.weekend.eval?'مسموح':'ممنوع')+'\n• بعد التمويل: '+(r.weekend.funded?'مسموح':'ممنوع، يجب الإغلاق قبل الجمعة')+(r.weekend.funded?'\nانتبه لفجوة افتتاح الاثنين.':''),'Weekend — eval: '+(r.weekend.eval?'yes':'no')+', funded: '+(r.weekend.funded?'yes':'no'));
+  }
+  if(has('مخاطرة','المخاطرة','نسبة','risk')){
+    return L('خطتك: '+acc.funded.riskPct+'%'+(Number(acc.funded.boostPct)>Number(acc.funded.riskPct)?' وترتفع إلى '+acc.funded.boostPct+'% بعد ربح '+acc.funded.boostAfterPct+'%':'')+'.\nالمقترح الآن: '+money(c.safeRisk)+' ('+pct(c.safeRisk/c.size*100,2)+')'+(c.capWhy==='daily'?'، محدود بالمتبقي اليومي.':c.capWhy==='max'?'، محدود بقربك من الحد الأقصى.':c.capWhy==='firmcap'?'، محدود بحد الشركة للصفقة.':'.')+(c.lossStreak?'\nخُفّضت للنصف بسبب 3 خسائر متتالية.':''),
+      'Plan '+acc.funded.riskPct+'%. Now: '+money(c.safeRisk)+'.');
+  }
+  if(has('قوانين','قواعد','شروط','rules')){
+    return fdRulesText(r);
+  }
+  if(has('تحديث','تغير','تغيّر','update')){
+    return L('القوانين المحفوظة بتاريخ '+fdRules.verifiedAt+'. اضغط «تحديث القوانين» في تبويب المقارنة لجلب آخر نسخة. إذا تغيّرت قوانين برنامجك سأسألك قبل تطبيقها، لأن الشركات غالباً تُبقي الشروط القديمة للحسابات المشتراة سابقاً.','Rules saved '+fdRules.verifiedAt+'. Use Update rules in Compare.');
+  }
+  return L('لم أفهم السؤال تماماً. جرّب مثلاً:\n• كم بقي لي اليوم؟\n• كم لوت على EURUSD بوقف 50 نقطة؟\n• هل أدخل صفقة؟\n• كم باقي للهدف؟\n• متى أسحب؟\n• ما قاعدة الأخبار؟','Try: daily room? lots on EURUSD 50 pips? should I enter? target left? payout?');
+}
+function fdRulesText(r){
+  return L(
+    r.firmName+' '+r.name+' — حساب '+sizeLabel(r.size)+'\n'+
+    '• الأهداف: '+r.phases.map(p=>fdPhaseName(p.key)+' '+p.target+'%').join('، ')+'\n'+
+    '• الخسارة اليومية '+r.dailyPct+'% ('+(r.dailyCalc==='balance_midnight'?'من رصيد منتصف الليل':'من الأعلى بين الرصيد والقيمة عند بداية اليوم')+')\n'+
+    '• الخسارة القصوى '+r.maxPct+'% '+(r.maxType==='static'?'ثابتة':'متحركة نهاية اليوم')+'\n'+
+    '• أقل عدد أيام: '+r.minDays+(r.minDaysType==='profitable'?' أيام رابحة':' أيام تداول')+'\n'+
+    '• الرافعة '+r.leverage+'\n'+
+    '• العطلة: التقييم '+(r.weekend.eval?'مسموح':'ممنوع')+'، الممول '+(r.weekend.funded?'مسموح':'ممنوع')+'\n'+
+    '• الأخبار: '+(r.news.note||'')+'\n'+
+    (r.perTradeCapNote?'• '+r.perTradeCapNote+'\n':'')+
+    (r.bestDayPct?'• قاعدة أفضل يوم '+r.bestDayPct+'%\n':'')+
+    (r.inactivityDays?'• يُغلق الحساب بعد '+fdDays(r.inactivityDays)+' بلا تداول\n':'')+
+    '• الأرباح: '+r.split.note+'\n'+
+    '• '+r.refund,
+    r.firmName+' '+r.name+' '+sizeLabel(r.size)+': targets '+r.phases.map(p=>p.target+'%').join('/')+', daily '+r.dailyPct+'%, max '+r.maxPct+'%, min days '+r.minDays+', leverage '+r.leverage+'.');
+}
+
+/* ------------------------------ rendering ------------------------------ */
+const TABS = () => [
+  ['track', L('المتابعة','Tracker')], ['calc', L('الحاسبة','Calculator')], ['ask', L('المساعد','Assistant')],
+  ['compare', L('المقارنة','Compare')], ['payouts', L('السحوبات','Payouts')], ['setup', L('الإعداد','Setup')],
+];
+
+function renderFunded(){
+  const view = document.getElementById('view-funded'); if(!view) return;
+  const acc = fdAcc();
+  const tabsEl = document.getElementById('fdTabs');
+  const linked = !!(acc && acc.funded && acc.funded.rules);
+  if(!linked && ['track','calc','payouts'].includes(fdTab)) fdTab = 'setup';
+  tabsEl.innerHTML = TABS().map(([k, label]) => `<button type="button" role="tab" class="fd-tab${fdTab===k?' active':''}" data-fdtab="${k}" aria-selected="${fdTab===k}">${label}</button>`).join('');
+  document.getElementById('fdAccName').textContent = acc ? acc.name : '';
+  const body = document.getElementById('fdBody');
+  let html = fdUpdateBanner(acc);
+  if(fdTab === 'track') html += fdTrackHTML(acc);
+  else if(fdTab === 'calc') html += fdCalcHTML(acc);
+  else if(fdTab === 'ask') html += fdAskHTML(acc);
+  else if(fdTab === 'compare') html += fdCompareHTML(acc);
+  else if(fdTab === 'payouts') html += fdPayoutsHTML(acc);
+  else html += fdSetupHTML(acc);
+  body.innerHTML = html;
+  if(fdTab === 'setup') fdSetupWire(acc);
+  if(fdTab === 'ask'){ const log = document.getElementById('fdChatLog'); if(log) log.scrollTop = log.scrollHeight; }
+}
+
+function fdUpdateBanner(acc){
+  if(!acc || !acc.funded || !acc.funded.rules) return '';
+  const latest = fdResolve(acc.funded.programId, acc.funded.rules.size);
+  if(!latest) return '';
+  if(acc.funded.dismissedVersion === fdRules.version) return '';
+  const diff = fdRuleDiff(acc.funded.rules, latest);
+  if(!diff.length) return '';
+  return `<div class="fd-banner">
+    <div class="fd-banner-title">${L('قوانين برنامجك تغيّرت في آخر تحديث','Your program rules changed')}</div>
+    <ul>${diff.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+    <div class="fd-banner-sub">${L('الشركات غالباً تُبقي الشروط القديمة للحسابات المشتراة قبل التغيير. طبّق الجديدة فقط إذا كان حسابك يخضع لها.','Firms usually keep old terms for accounts bought earlier. Apply only if yours follows the new ones.')}</div>
+    <div class="fd-row-btns"><button class="btn-primary" type="button" data-fdact="applyRules">${L('طبّق القوانين الجديدة','Apply new rules')}</button>
+    <button class="btn-ghost" type="button" data-fdact="keepRules">${L('أبقِ قوانين حسابي','Keep my rules')}</button></div></div>`;
+}
+
+function fdMeter(label, value, sub, ratio, tone){
+  return `<div class="fd-meter fd-${tone}">
+    <div class="fd-meter-top"><span>${label}</span><strong>${value}</strong></div>
+    <div class="fd-bar"><i style="width:${clamp(ratio*100,0,100).toFixed(1)}%"></i></div>
+    <div class="fd-meter-sub">${sub}</div></div>`;
+}
+function fdTone(ratio){ return ratio <= 0.25 ? 'bad' : ratio <= 0.5 ? 'warn' : 'ok'; }
+
+function fdTrackHTML(acc){
+  const r = acc.funded.rules, c = fdCompute(acc), dec = fdDecisions(acc, c);
+  const dRatio = c.dailyRoom / c.dailyAmt, mRatio = c.maxRoom / c.maxAmt;
+  const status = c.breached ? ['bad', L('تجاوز حد','Breached')] : c.passed ? ['ok', L('اجتاز المرحلة','Passed')] : ['info', fdPhaseName(c.phase)];
+  const tRatio = c.targetAmt ? c.progress / c.targetAmt : 0;
+  return `
+  <div class="panel fd-head">
+    <div class="fd-head-main">
+      <div class="fd-firm">${esc(r.firmName)} · ${esc(r.name)}</div>
+      <div class="fd-size">${money(c.size)} <span class="fd-pill fd-pill-${status[0]}">${status[1]}</span></div>
+      <div class="fd-head-sub">${L('الرصيد','Balance')} <b>${money(c.balance,2)}</b> · ${L('القيمة','Equity')} <b>${money(c.equity,2)}</b>${c.floating?` · ${L('عائم','Floating')} ${money(c.floating,2)}`:''}</div>
+    </div>
+    <div class="fd-head-risk"><span>${L('مخاطرة الصفقة القادمة','Next trade risk')}</span><strong>${money(c.safeRisk)}</strong><em>${pct(c.safeRisk/c.size*100,2)}</em></div>
+  </div>
+  <div class="fd-meters">
+    ${fdMeter(L('المتبقي اليوم','Daily room'), money(c.dailyRoom), L('الحد ','Limit ')+r.dailyPct+'% = '+money(c.dailyAmt)+' · '+L('اليوم ','Today ')+money(c.todayPL), dRatio, fdTone(dRatio))}
+    ${fdMeter(L('المتبقي للحد الأقصى','Max loss room'), money(c.maxRoom), L('أدنى قيمة ','Floor ')+money(c.maxFloor)+(r.maxType==='eod_trailing'?L(' (متحرك)',' (trailing)'):''), mRatio, fdTone(mRatio))}
+    ${c.phase !== 'funded' ? fdMeter(L('التقدم نحو الهدف','Target progress'), pct(tRatio*100,0), money(c.progress)+' / '+money(c.targetAmt)+(c.weeksToTarget!=null && !c.targetHit?L(' · ~',' · ~')+num(c.weeksToTarget,1)+L(' أسبوع',' wk'):''), tRatio, tRatio>=1?'ok':'info') : fdMeter(L('ربح الحساب الممول','Funded profit'), money(c.closedPL), L('حصتك ≈ ','Your share ≈ ')+money(Math.max(0,c.closedPL)*(acc.funded.split||r.split.base)/100), 1, 'ok')}
+    ${c.daysNeed ? fdMeter(r.minDaysType==='profitable'?L('الأيام الرابحة','Profitable days'):L('أيام التداول','Trading days'), c.daysDone+' / '+c.daysNeed, r.minDaysType==='profitable'?L('يوم رابح = ربح ≥ ','Day ≥ ')+money(c.profDayMin):L('يوم فيه صفقة واحدة على الأقل','Any day with a trade'), c.daysDone/c.daysNeed, c.daysDone>=c.daysNeed?'ok':'info') : ''}
+  </div>
+  <div class="panel">
+    <div class="fd-sec-title">${L('قرارات اليوم','Today\'s decisions')}</div>
+    <div class="fd-decisions">${dec.map(d => `<div class="fd-dec fd-dec-${d.level}"><div class="fd-dec-t">${esc(d.title)}</div>${d.body?`<div class="fd-dec-b">${esc(d.body)}</div>`:''}</div>`).join('')}</div>
+  </div>
+  <div class="panel">
+    <div class="fd-sec-title">${L('العائم الآن','Floating P/L now')}</div>
+    <div class="fd-float">
+      <select id="fdFloatMode" data-fdinput="floatMode">
+        <option value="auto"${acc.funded.floatMode!=='manual'?' selected':''}>${L('تلقائي من الصفقات المفتوحة','Auto from open positions')} (${money(c.autoFloat,2)})</option>
+        <option value="manual"${acc.funded.floatMode==='manual'?' selected':''}>${L('أكتبه يدوياً','Enter manually')}</option>
+      </select>
+      ${acc.funded.floatMode==='manual'?`<input type="number" step="0.01" data-fdinput="floatingPL" value="${Number(acc.funded.floatingPL)||0}" aria-label="${L('العائم','Floating')}">`:''}
+    </div>
+    <div class="fd-note">${L('الحدود تُحسب على القيمة (الرصيد + العائم). الصفقات المغلقة تُؤخذ من سجل هذا الحساب منذ ','Limits use equity (balance + floating). Closed trades come from this account\'s journal since ')}${esc(c.start)}.</div>
+  </div>
+  <div class="panel">
+    <div class="fd-sec-title">${L('قوانين حسابك','Your rules')}</div>
+    <pre class="fd-rules">${esc(fdRulesText(r))}</pre>
+  </div>`;
+}
+
+function fdCalcHTML(acc){
+  const r = acc.funded.rules, c = fdCompute(acc);
+  const riskPct = fdCalc.riskPct != null ? fdCalc.riskPct : +(c.safeRisk / c.size * 100).toFixed(2);
+  const riskAmt = c.size * riskPct / 100;
+  const lots = fdLots(riskAmt, fdCalc.sl, fdCalc.pair);
+  const warns = [];
+  if(riskAmt > c.dailyRoom) warns.push(L('هذه المخاطرة أكبر من المتبقي اليومي ('+money(c.dailyRoom)+'): خسارتها تكسر الحد اليومي.','Exceeds daily room.'));
+  else if(riskAmt > c.dailyRoom * 0.8) warns.push(L('قريبة جداً من المتبقي اليومي.','Very close to daily room.'));
+  if(riskAmt > c.maxRoom) warns.push(L('أكبر من المتبقي للحد الأقصى: خسارتها تنهي الحساب.','Exceeds max loss room.'));
+  if(r.perTradeCapPct && c.phase === 'funded' && riskPct > r.perTradeCapPct) warns.push(L('تتجاوز حد الشركة للصفقة ('+r.perTradeCapPct+'%).','Above firm per-trade cap.'));
+  if(riskPct > 2) warns.push(L('أعلى من 2% للصفقة: خطر سلسلة الخسائر كبير في التحديات.','Above 2% per trade is risky.'));
+  const pairs = Object.keys(PAIRS).map(p => `<option value="${esc(p)}"${p===fdCalc.pair?' selected':''}>${esc(p)}</option>`).join('');
+  const rr = [1,2,3].map(k => {
+    const gain = riskAmt * k;
+    const prog = c.targetAmt ? gain / c.targetAmt * 100 : 0;
+    return `<div class="fd-rr"><span>1:${k}</span><b>+${money(gain)}</b>${c.phase!=='funded'?`<em>${pct(prog,0)} ${L('من الهدف','of target')}</em>`:''}</div>`;
+  }).join('');
+  return `
+  <div class="panel">
+    <div class="fd-sec-title">${L('حاسبة اللوت للحساب الممول','Funded lot calculator')}</div>
+    <div class="fd-grid">
+      <label>${L('الزوج','Pair')}<select data-fdcalc="pair">${pairs}</select></label>
+      <label>${L('وقف الخسارة (نقاط)','Stop loss (pips)')}<input type="number" min="1" step="1" data-fdcalc="sl" value="${fdCalc.sl}"></label>
+      <label>${L('المخاطرة %','Risk %')}<input type="number" min="0.05" step="0.05" data-fdcalc="riskPct" value="${riskPct}"></label>
+    </div>
+    <div class="fd-calc-out">
+      <div><span>${L('المخاطرة','Risk')}</span><strong>${money(riskAmt,2)}</strong></div>
+      <div class="fd-calc-lots"><span>${L('حجم اللوت','Lot size')}</span><strong>${num(lots)}</strong></div>
+      <div><span>${L('قيمة النقطة / لوت','Pip value / lot')}</span><strong>$${num(fdPipValue(fdCalc.pair))}</strong></div>
+    </div>
+    <div class="fd-rrs">${rr}</div>
+    <div class="fd-after">${L('إن خسرت هذه الصفقة: يبقى اليوم ','If this trade loses: daily room ')}<b>${money(c.dailyRoom - riskAmt)}</b>${L(' وحتى الحد الأقصى ',' and max room ')}<b>${money(c.maxRoom - riskAmt)}</b>.</div>
+    ${warns.map(w => `<div class="fd-dec fd-dec-warn"><div class="fd-dec-t">${esc(w)}</div></div>`).join('')}
+    <div class="fd-row-btns"><button class="btn-ghost" type="button" data-fdact="calcSuggested">${L('استخدم المخاطرة المقترحة','Use suggested risk')} (${pct(c.safeRisk/c.size*100,2)})</button></div>
+    <div class="fd-note">${L('قيم النقطة تقريبية لحساب بالدولار، نفس جدول حاسبة المخاطر في التطبيق. للذهب: النقطة هنا = 0.01 من السعر (قيمتها 1$ للوت)، فوقف 5$ في السعر = 500 نقطة.','Approximate pip values for a USD account.')}</div>
+  </div>`;
+}
+
+function fdAskHTML(acc){
+  const chips = [L('كم بقي لي اليوم؟','Daily room?'), L('هل أدخل صفقة؟','Should I enter?'), L('كم لوت على EURUSD بوقف 50 نقطة؟','Lots EURUSD 50 pips?'),
+    L('كم باقي للهدف؟','Target left?'), L('متى أسحب؟','Payout?'), L('قاعدة الأخبار؟','News rule?'), L('هل أبقي الصفقة في العطلة؟','Weekend hold?'),
+    L('كم سعر حساب 100 ألف؟','Price 100K?'), L('قارن الشركات','Compare firms'), L('ما قوانين حسابي؟','My rules?')];
+  const log = fdChat.length ? fdChat.map(m => `<div class="fd-msg fd-msg-${m.who}">${esc(m.text).replace(/\n/g,'<br>')}</div>`).join('')
+    : `<div class="fd-msg fd-msg-bot">${L('أهلاً! أنا مساعد حسابك الممول. أجيب من قوانين شركتك وأرقام حسابك، وأعمل بدون إنترنت. اسألني أو اضغط سؤالاً جاهزاً.','Hi! I answer from your firm rules and account numbers, offline.')}</div>`;
+  return `
+  <div class="panel fd-chat">
+    <div class="fd-chat-log" id="fdChatLog" aria-live="polite">${log}</div>
+    <div class="fd-chips">${chips.map(q => `<button type="button" class="fd-chip" data-fdask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <form class="fd-chat-form" id="fdChatForm">
+      <input type="text" id="fdChatInput" autocomplete="off" placeholder="${L('اكتب سؤالك…','Ask…')}" aria-label="${L('سؤالك','Your question')}">
+      <button class="btn-primary" type="submit">${L('اسأل','Ask')}</button>
+    </form>
+  </div>`;
+}
+
+function fdCompareHTML(acc){
+  const sizes = [5000, 10000, 25000, 50000, 100000, 200000];
+  const rows = [];
+  fdRules.firms.forEach(f => f.programs.forEach(p => {
+    const s = p.sizes.find(x => x.size === fdPriceSize) || (fdPriceSize === 5000 ? p.sizes.find(x => x.size === 6000) : null);
+    if(!s) return;
+    const r = fdResolve(p.id, s.size);
+    rows.push({ f, p, r, s });
+  }));
+  rows.sort((a,b) => b.f.trust - a.f.trust || fdToOMR(a.s.price, a.p.currency) - fdToOMR(b.s.price, b.p.currency));
+  const yes = L('نعم','Yes'), no = L('لا','No');
+  const stars = n => '★'.repeat(n) + '☆'.repeat(5-n);
+  return `
+  <div class="panel">
+    <div class="fd-sec-title">${L('مقارنة الشركات الموثوقة','Reliable firms compared')}</div>
+    <div class="fd-size-chips">${sizes.map(s => `<button type="button" class="fd-chip${s===fdPriceSize?' active':''}" data-fdsize="${s}">${sizeLabel(s)}</button>`).join('')}</div>
+    <div class="fd-cards">${rows.map(({f,p,r,s}) => `
+      <div class="fd-card">
+        <div class="fd-card-head"><div><b>${esc(f.name)}</b> <span>${esc(p.name)}</span>${s.size!==fdPriceSize?` <span class="fd-muted">(${sizeLabel(s.size)})</span>`:''}</div><span class="fd-stars" title="${esc(f.trustNote)}">${stars(f.trust)}</span></div>
+        <div class="fd-price"><strong>${num(fdToOMR(s.price, p.currency),1)} ${L('ر.ع','OMR')}</strong><span>${num(s.price)} ${p.currency}</span></div>
+        <dl class="fd-dl">
+          <dt>${L('الأهداف','Targets')}</dt><dd>${r.phases.map(x=>x.target+'%').join(' + ')}</dd>
+          <dt>${L('يومي / أقصى','Daily / Max')}</dt><dd>${r.dailyPct}% / ${r.maxPct}%${r.maxType!=='static'?L(' متحرك',' trail'):''}</dd>
+          <dt>${L('أقل أيام','Min days')}</dt><dd>${r.minDays}${r.minDaysType==='profitable'?L(' رابحة',' profitable'):''}</dd>
+          <dt>${L('الرافعة','Leverage')}</dt><dd>${esc(r.leverage)}</dd>
+          <dt>${L('العطلة بعد التمويل','Weekend (funded)')}</dt><dd class="${r.weekend.funded?'fd-yes':'fd-no'}">${r.weekend.funded?yes:no}</dd>
+          <dt>${L('الأخبار بعد التمويل','News (funded)')}</dt><dd class="${r.news.funded==='allowed'?'fd-yes':'fd-no'}">${r.news.funded==='allowed'?yes:r.news.funded==='partial'?L('جزئي','Partial'):L('قيود','Limited')}</dd>
+          <dt>${L('الأرباح','Split')}</dt><dd>${r.split.base}%${r.split.max>r.split.base?' → '+r.split.max+'%':''}</dd>
+          <dt>${L('أول سحب','First payout')}</dt><dd>${L(fdDays(r.payout.firstDays), r.payout.firstDays+' days')}${r.payout.cap?' · '+L('حد ','cap ')+money(r.payout.cap):''}</dd>
+        </dl>
+        <div class="fd-card-note">${esc(f.trustNote)}</div>
+      </div>`).join('')}</div>
+    <div class="fd-note">${L('آخر تحقق من القوانين: ','Rules last verified: ')}<b>${esc(fdRules.verifiedAt)}</b> · ${L('سعر الصرف: 1$ = ','FX: $1 = ')}${fdRules.fx.USD_OMR} ${L('ر.ع، 1€ = ','OMR, €1 = ')}${fdRules.fx.EUR_OMR} ${L('ر.ع','OMR')}</div>
+    <div class="fd-row-btns"><button class="btn-primary" type="button" data-fdact="updateRules">${L('تحديث القوانين','Update rules')}</button></div>
+    <div class="fd-note" id="fdUpdateMsg"></div>
+  </div>`;
+}
+
+function fdPayoutsHTML(acc){
+  const cfg = acc.funded, r = cfg.rules, c = fdCompute(acc);
+  const share = cfg.split || r.split.base;
+  const list = (cfg.payouts || []).slice().sort((a,b) => a.date < b.date ? 1 : -1);
+  const total = list.reduce((s,p) => s + (Number(p.amount)||0), 0);
+  const feeOMR = fdToOMR(r.price, r.currency);
+  const totalOMR = total * (fdRules.fx.USD_OMR || 0.3845);
+  const eligible = c.phase === 'funded' ? (c.payoutDue === 0 ? L('متاح الآن','Available now') : L('بعد ' + fdDays(c.payoutDue),'In ' + c.payoutDue + ' days')) : L('بعد التمويل','After funding');
+  return `
+  <div class="panel">
+    <div class="fd-sec-title">${L('السحوبات والأرباح','Payouts')}</div>
+    <div class="fd-calc-out">
+      <div><span>${L('ربح الحساب الآن','Profit now')}</span><strong>${money(c.phase==='funded'?c.closedPL:0,2)}</strong></div>
+      <div><span>${L('حصتك','Your share')} (${share}%)</span><strong>${money(c.phase==='funded'?Math.max(0,c.closedPL)*share/100:0,2)}</strong></div>
+      <div><span>${L('موعد السحب','Payout')}</span><strong>${eligible}</strong></div>
+    </div>
+    <label class="fd-inline">${L('نسبة أرباحك الحالية %','Your current split %')}<input type="number" min="50" max="100" step="1" data-fdinput="split" value="${share}"></label>
+    <div class="fd-note">${esc(r.split.note)} ${r.payout.minAmount?L('أقل سحب ','Min ')+money(r.payout.minAmount)+'. ':''}${r.payout.cap?L('الحد الأعلى ','Cap ')+money(r.payout.cap)+L(' للدورة. ',' per cycle. '):''}${esc(r.refund)}</div>
+  </div>
+  <div class="panel">
+    <div class="fd-sec-title">${L('سجل السحوبات','Payout log')}</div>
+    <form class="fd-grid" id="fdPayoutForm">
+      <label>${L('التاريخ','Date')}<input type="date" name="date" value="${todayKey()}" required></label>
+      <label>${L('المبلغ المستلم ($)','Amount received ($)')}<input type="number" name="amount" min="0" step="0.01" required></label>
+      <button class="btn-primary" type="submit">${L('إضافة','Add')}</button>
+    </form>
+    <div class="fd-payouts">${list.length ? list.map(p => `<div class="fd-payout"><span>${esc(p.date)}</span><b>${money(p.amount,2)}</b><button type="button" class="btn-ghost fd-x" data-fddelpay="${esc(p.id)}" aria-label="${L('حذف','Delete')}">✕</button></div>`).join('') : `<div class="fd-muted">${L('لا توجد سحوبات بعد.','No payouts yet.')}</div>`}</div>
+    <div class="fd-calc-out">
+      <div><span>${L('مجموع ما استلمت','Total received')}</span><strong>${money(total,2)}</strong><em>≈ ${num(totalOMR,1)} ${L('ر.ع','OMR')}</em></div>
+      <div><span>${L('رسوم التحدي','Challenge fee')}</span><strong>${num(r.price)} ${r.currency}</strong><em>≈ ${num(feeOMR,1)} ${L('ر.ع','OMR')}</em></div>
+      <div><span>${L('صافي الربح','Net')}</span><strong>${num(totalOMR - (cfg.feeRefunded ? 0 : feeOMR),1)} ${L('ر.ع','OMR')}</strong></div>
+    </div>
+    <label class="fd-check"><input type="checkbox" data-fdinput="feeRefunded"${cfg.feeRefunded?' checked':''}> ${L('استرددت رسوم التحدي','Fee refunded')}</label>
+  </div>`;
+}
+
+function fdSetupHTML(acc){
+  if(!acc) return `<div class="panel">${L('أنشئ حساباً أولاً من الإعدادات.','Create an account first.')}</div>`;
+  const cfg = acc.funded || {};
+  const linked = !!cfg.rules;
+  const firmOpts = fdRules.firms.map(f => `<option value="${f.id}"${(cfg.firmId||'ftmo')===f.id?' selected':''}>${esc(f.name)} ${'★'.repeat(f.trust)}</option>`).join('');
+  return `
+  <div class="panel">
+    <div class="fd-sec-title">${linked ? L('إعداد التحدي','Challenge setup') : L('اربط هذا الحساب بتحدٍ ممول','Link this account to a challenge')}</div>
+    <div class="fd-note">${L('كل حساب في التطبيق يمثل تحدياً واحداً. الأفضل أن تنشئ حساباً جديداً خاصاً بالتحدي من الإعدادات، وتسجّل صفقاته فيه.','Each app account is one challenge. Best: create a dedicated account in Settings and log its trades there.')} ${L('الحساب الحالي:','Current account:')} <b>${esc(acc.name)}</b></div>
+    <form id="fdSetupForm" class="fd-grid">
+      <label>${L('الشركة','Firm')}<select name="firmId" id="fdFirmSel">${firmOpts}</select></label>
+      <label>${L('البرنامج','Program')}<select name="programId" id="fdProgSel"></select></label>
+      <label>${L('حجم الحساب','Account size')}<select name="size" id="fdSizeSel"></select></label>
+      <label>${L('المرحلة الحالية','Current phase')}<select name="phase" id="fdPhaseSel"></select></label>
+      <label>${L('تاريخ بداية المرحلة','Phase start date')}<input type="date" name="phaseStart" value="${esc(cfg.phaseStart || todayKey())}" required></label>
+      <label>${L('صفقاتك في الأسبوع تقريباً','Trades per week')}<input type="number" name="tradesPerWeek" min="0.25" step="0.25" value="${cfg.tradesPerWeek || 1.5}"></label>
+      <label>${L('المخاطرة الأساسية %','Base risk %')}<input type="number" name="riskPct" min="0.1" max="5" step="0.05" value="${cfg.riskPct || 1}"></label>
+      <label>${L('المخاطرة بعد هامش الأمان %','Risk after cushion %')}<input type="number" name="boostPct" min="0.1" max="5" step="0.05" value="${cfg.boostPct || 1.5}"></label>
+      <label>${L('ارفع المخاطرة بعد ربح %','Raise risk after gain %')}<input type="number" name="boostAfterPct" min="0" max="20" step="0.5" value="${cfg.boostAfterPct || 3}"></label>
+      <label>${L('نسبة نجاحك %','Win rate %')}<input type="number" name="winRate" min="1" max="99" step="1" value="${cfg.winRate || 65}"></label>
+      <label>${L('متوسط العائد إلى المخاطرة','Average R:R')}<input type="number" name="avgRR" min="0.2" max="10" step="0.1" value="${cfg.avgRR || 2}"></label>
+      <div class="fd-span"><div class="fd-preview" id="fdSetupPreview"></div></div>
+      <div class="fd-span fd-row-btns">
+        <button class="btn-primary" type="submit">${linked ? L('حفظ','Save') : L('ابدأ المتابعة','Start tracking')}</button>
+        ${linked ? `<button class="btn-ghost" type="button" data-fdact="unlink">${L('إلغاء ربط التحدي','Unlink challenge')}</button>` : ''}
+      </div>
+    </form>
+    <div class="fd-note">${L('نسبة النجاح والعائد تُستخدم لتقدير وقت الوصول للهدف إلى أن يكون في سجل الحساب 10 صفقات أو أكثر، فيُحسب منها تلقائياً.','Win rate and R:R estimate time-to-target until the journal has 10+ trades.')}</div>
+  </div>`;
+}
+
+function fdSetupWire(acc){
+  const form = document.getElementById('fdSetupForm'); if(!form) return;
+  const cfg = (acc && acc.funded) || {};
+  const firmSel = document.getElementById('fdFirmSel'), progSel = document.getElementById('fdProgSel'),
+    sizeSel = document.getElementById('fdSizeSel'), phaseSel = document.getElementById('fdPhaseSel'), prev = document.getElementById('fdSetupPreview');
+  function fillPrograms(keep){
+    const f = fdFirm(firmSel.value);
+    progSel.innerHTML = f.programs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    if(keep && f.programs.some(p => p.id === keep)) progSel.value = keep;
+    fillSizes(cfg.rules && cfg.programId === progSel.value ? cfg.rules.size : 100000);
+  }
+  function fillSizes(keep){
+    const fp = fdProgram(progSel.value);
+    sizeSel.innerHTML = fp.program.sizes.map(s => `<option value="${s.size}">${money(s.size)} — ${num(s.price)} ${fp.program.currency} ≈ ${num(fdToOMR(s.price, fp.program.currency),1)} ${L('ر.ع','OMR')}</option>`).join('');
+    const has = fp.program.sizes.some(s => s.size === Number(keep));
+    sizeSel.value = has ? keep : (fp.program.sizes.find(s => s.size === 100000) || fp.program.sizes[fp.program.sizes.length-1]).size;
+    phaseSel.innerHTML = fp.program.phases.map(p => `<option value="${p.key}">${fdPhaseName(p.key)} (${p.target}%)</option>`).join('') + `<option value="funded">${fdPhaseName('funded')}</option>`;
+    if(cfg.phase && [...phaseSel.options].some(o => o.value === cfg.phase)) phaseSel.value = cfg.phase;
+    preview();
+  }
+  function preview(){
+    const r = fdResolve(progSel.value, sizeSel.value);
+    const fp = fdProgram(progSel.value);
+    prev.innerHTML = `<pre class="fd-rules">${esc(fdRulesText(r))}</pre>` + (fp.program.tips||[]).map(t => `<div class="fd-dec fd-dec-info"><div class="fd-dec-t">${esc(t)}</div></div>`).join('');
+  }
+  firmSel.addEventListener('change', () => fillPrograms());
+  progSel.addEventListener('change', () => fillSizes());
+  sizeSel.addEventListener('change', preview);
+  fillPrograms(cfg.programId);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const pid = fd.get('programId'), size = Number(fd.get('size'));
+    const keepRules = cfg.rules && cfg.programId === pid && cfg.rules.size === size;
+    acc.funded = Object.assign({}, cfg, {
+      firmId: fd.get('firmId'), programId: pid, phase: fd.get('phase'), phaseStart: fd.get('phaseStart'),
+      riskPct: Number(fd.get('riskPct')), boostPct: Number(fd.get('boostPct')), boostAfterPct: Number(fd.get('boostAfterPct')),
+      winRate: Number(fd.get('winRate')), avgRR: Number(fd.get('avgRR')), tradesPerWeek: Number(fd.get('tradesPerWeek')),
+      rules: keepRules ? cfg.rules : fdResolve(pid, size), rulesVersion: keepRules ? cfg.rulesVersion : fdRules.version,
+      payouts: cfg.payouts || [], floatMode: cfg.floatMode || 'auto',
+    });
+    if(!keepRules) acc.funded.split = acc.funded.rules.split.base;
+    fdSave();
+    fdTab = 'track';
+    renderFunded();
+    if(typeof showToast === 'function') showToast(L('تم حفظ التحدي','Challenge saved'));
+  });
+}
+
+/* ------------------------------ actions ------------------------------ */
+async function fdUpdateRules(){
+  const msg = document.getElementById('fdUpdateMsg');
+  if(msg) msg.textContent = L('جارٍ جلب آخر نسخة…','Fetching latest…');
+  try{
+    const res = await fetch(FD_RULES_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if(!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    if(!data || !Array.isArray(data.firms)) throw new Error('bad file');
+    const newer = String(data.version) > String(fdRules.version);
+    fdRules = data;
+    try{ localStorage.setItem(FD_RULES_KEY, JSON.stringify(data)); }catch(e){}
+    renderFunded();
+    const m2 = document.getElementById('fdUpdateMsg');
+    if(m2) m2.textContent = newer ? L('تم التحديث إلى نسخة ','Updated to ') + data.version : L('القوانين محدّثة. آخر تحقق: ','Already up to date. Verified: ') + data.verifiedAt;
+  }catch(e){
+    if(msg) msg.textContent = L('تعذّر التحديث. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.','Update failed. Check your connection.');
+  }
+}
+
+function fdAsk(q){
+  if(!q || !q.trim()) return;
+  fdChat.push({ who: 'me', text: q.trim() });
+  fdChat.push({ who: 'bot', text: fdAnswer(q) });
+  if(fdChat.length > 40) fdChat = fdChat.slice(-40);
+  renderFunded();
+}
+
+document.addEventListener('click', e => {
+  const view = document.getElementById('view-funded');
+  if(!view || !view.contains(e.target)) return;
+  const tab = e.target.closest('[data-fdtab]');
+  if(tab){ fdTab = tab.dataset.fdtab; renderFunded(); return; }
+  const ask = e.target.closest('[data-fdask]');
+  if(ask){ fdAsk(ask.dataset.fdask); return; }
+  const sz = e.target.closest('[data-fdsize]');
+  if(sz){ fdPriceSize = Number(sz.dataset.fdsize); renderFunded(); return; }
+  const del = e.target.closest('[data-fddelpay]');
+  if(del){ const acc = fdAcc(); acc.funded.payouts = (acc.funded.payouts||[]).filter(p => p.id !== del.dataset.fddelpay); fdSave(); renderFunded(); return; }
+  const act = e.target.closest('[data-fdact]');
+  if(!act) return;
+  const acc = fdAcc(), a = act.dataset.fdact;
+  if(a === 'updateRules') fdUpdateRules();
+  else if(a === 'applyRules'){ acc.funded.rules = fdResolve(acc.funded.programId, acc.funded.rules.size); acc.funded.rulesVersion = fdRules.version; fdSave(); renderFunded(); }
+  else if(a === 'keepRules'){ acc.funded.dismissedVersion = fdRules.version; fdSave(); renderFunded(); }
+  else if(a === 'calcSuggested'){ fdCalc.riskPct = null; renderFunded(); }
+  else if(a === 'unlink'){
+    if(confirm(L('إلغاء ربط التحدي بهذا الحساب؟ الصفقات تبقى كما هي.','Unlink the challenge? Trades stay.'))){ delete acc.funded; fdSave(); fdTab = 'setup'; renderFunded(); }
+  }
+});
+document.addEventListener('change', e => {
+  const view = document.getElementById('view-funded');
+  if(!view || !view.contains(e.target)) return;
+  const el = e.target;
+  if(el.dataset.fdcalc){
+    const k = el.dataset.fdcalc;
+    fdCalc[k] = k === 'pair' ? el.value : Number(el.value);
+    renderFunded(); return;
+  }
+  if(el.dataset.fdinput){
+    const acc = fdAcc(); if(!acc || !acc.funded) return;
+    const k = el.dataset.fdinput;
+    acc.funded[k] = el.type === 'checkbox' ? el.checked : (k === 'floatMode' ? el.value : Number(el.value));
+    fdSave(); renderFunded();
+  }
+});
+document.addEventListener('submit', e => {
+  if(e.target.id === 'fdChatForm'){
+    e.preventDefault();
+    const inp = document.getElementById('fdChatInput');
+    const q = inp.value; inp.value = '';
+    fdAsk(q);
+    setTimeout(() => { const i = document.getElementById('fdChatInput'); if(i) i.focus(); }, 0);
+  } else if(e.target.id === 'fdPayoutForm'){
+    e.preventDefault();
+    const acc = fdAcc(); const fd = new FormData(e.target);
+    const amount = Number(fd.get('amount'));
+    if(!(amount > 0)) return;
+    acc.funded.payouts = acc.funded.payouts || [];
+    acc.funded.payouts.push({ id: 'p' + Math.random().toString(36).slice(2,9), date: fd.get('date'), amount });
+    fdSave(); renderFunded();
+  }
+});
+
+// Re-render when the page is opened, when trades/accounts change, and on language switch.
+const fdBtn = document.querySelector('.menu-item[data-view="funded"]');
+if(fdBtn) fdBtn.addEventListener('click', renderFunded);
+const fdActive = () => document.getElementById('view-funded')?.classList.contains('active');
+if(typeof renderDashboard === 'function'){
+  const _rd = renderDashboard;
+  renderDashboard = function(){ const out = _rd.apply(this, arguments); try{ if(fdActive()) renderFunded(); }catch(e){ console.warn(e); } return out; };
+}
+if(typeof switchLanguage === 'function'){
+  const _sl = switchLanguage;
+  switchLanguage = function(){ const out = _sl.apply(this, arguments); try{ renderFunded(); }catch(e){} return out; };
+}
+window.renderFunded = renderFunded;
+window.__fd = { compute: fdCompute, decisions: fdDecisions, answer: fdAnswer, resolve: fdResolve, rules: () => fdRules, setRules: r => { fdRules = r; } };
+})();
+
 </script>
 </body>
 </html>

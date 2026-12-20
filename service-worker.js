@@ -2,7 +2,7 @@
 // get the latest version when online — the old v1 strategy was cache-first,
 // which meant an installed app could get permanently "stuck" on whatever
 // version was cached the very first time it was installed.
-const CACHE_NAME = 'mr-mahmood-v33';
+const CACHE_NAME = 'mr-mahmood-v34';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -30,6 +30,17 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  // The prop-firm rules file is fetched on demand by "Update rules": always
+  // go to the network and never keep copies (each request carries a
+  // cache-busting query, so caching would only pile up stale entries).
+  if (event.request.url.includes('firms-rules.json')) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' })
+        .catch(() => new Response('', { status: 503, statusText: 'Offline' }))
+    );
+    return;
+  }
 
   const isNavigation = event.request.mode === 'navigate';
   const isAppShell = isNavigation || CORE_ASSETS.some((a) => event.request.url.endsWith(a.replace('./', '/')));
