@@ -10888,18 +10888,18 @@ window.seaOpenSearch = open;
 })();
 </script>
 <script>
-/* v104: live equity-curve chart — sea waves under the line, a traveling light along it, pulsing end dot.
+/* v105: live equity-curve + drawdown charts — sea waves under the line, a traveling light along it, pulsing end dot.
    Drawn by a Chart.js plugin on top of the existing chart; data, scales and tooltips are untouched. */
 (function(){
   if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var vis=true, registered=false, probe=document.createElement('canvas').getContext('2d');
+  var VIS={equityChart:true,drawdownChart:true}, registered=false, probe=document.createElement('canvas').getContext('2d');
   function rgba(c,a){
     try{ probe.fillStyle='#000'; probe.fillStyle=c; var n=probe.fillStyle, m;
       if(n[0]==='#'){ m=[parseInt(n.substr(1,2),16),parseInt(n.substr(3,2),16),parseInt(n.substr(5,2),16)]; return 'rgba('+m[0]+','+m[1]+','+m[2]+','+a+')'; }
       m=n.match(/[\d.]+/g); if(m) return 'rgba('+m[0]+','+m[1]+','+m[2]+','+a+')';
     }catch(e){} return 'rgba(15,107,115,'+a+')';
   }
-  function on(chart){ return chart && chart.canvas && chart.canvas.id==='equityChart' && !window.__sbNoFx; }
+  function on(chart){ return chart && chart.canvas && (chart.canvas.id==='equityChart'||chart.canvas.id==='drawdownChart') && !window.__sbNoFx && VIS[chart.canvas.id]!==false; }
   function baseCol(m){ var c=m.dataset && m.dataset.options && m.dataset.options.borderColor; return (typeof c==='string')?c:'#0f6b73'; }
   function sample(pts,ca){
     var out=[], j=0, step=3;
@@ -10910,25 +10910,28 @@ window.seaOpenSearch = open;
     }
     return out;
   }
-  function layer(ctx,s,ca,col,off,A,k,sp,t,ph,fa,sa){
+  function layer(ctx,s,ca,col,off,A,k,sp,t,ph,fa,sa,dd,closeY){
     ctx.beginPath();
-    for(var i=0;i<s.length;i++){ var y=Math.min(ca.bottom-1, s[i][1]+off+A*Math.sin(k*s[i][0]+sp*t+ph)); if(i) ctx.lineTo(s[i][0],y); else ctx.moveTo(s[i][0],y); }
+    for(var i=0;i<s.length;i++){
+      var y=dd?Math.max(closeY+1, s[i][1]-off+A*Math.sin(k*s[i][0]+sp*t+ph)):Math.min(ca.bottom-1, s[i][1]+off+A*Math.sin(k*s[i][0]+sp*t+ph));
+      if(i) ctx.lineTo(s[i][0],y); else ctx.moveTo(s[i][0],y);
+    }
     ctx.lineJoin='round'; ctx.lineWidth=1.3; ctx.strokeStyle=rgba(col,sa); ctx.stroke();
-    ctx.lineTo(s[s.length-1][0],ca.bottom); ctx.lineTo(s[0][0],ca.bottom); ctx.closePath(); ctx.fillStyle=rgba(col,fa); ctx.fill();
+    ctx.lineTo(s[s.length-1][0],closeY); ctx.lineTo(s[0][0],closeY); ctx.closePath(); ctx.fillStyle=rgba(col,fa); ctx.fill();
   }
   var plugin={
     id:'sbLive',
     beforeDatasetsDraw:function(chart){
-      if(!on(chart)||!vis) return;
+      if(!on(chart)) return;
       var m=chart.getDatasetMeta(0), pts=m.data; if(!pts||pts.length<2) return;
-      var ca=chart.chartArea, ctx=chart.ctx, t=performance.now()/1000, col=baseCol(m), s=sample(pts,ca);
+      var ca=chart.chartArea, ctx=chart.ctx, t=performance.now()/1000, col=baseCol(m), s=sample(pts,ca), dd=chart.canvas.id==='drawdownChart', closeY=dd?Math.min(ca.bottom,Math.max(ca.top,chart.scales.y.getPixelForValue(0))):ca.bottom;
       ctx.save(); ctx.beginPath(); ctx.rect(ca.left,ca.top,ca.right-ca.left,ca.bottom-ca.top); ctx.clip();
-      layer(ctx,s,ca,col,9,3.5,0.07,1.4,t,0,0.14,0.45);
-      layer(ctx,s,ca,col,21,4,0.1,-1.05,t,1.7,0.10,0.3);
+      layer(ctx,s,ca,col,9,3.5,0.07,1.4,t,0,0.14,0.45,dd,closeY);
+      layer(ctx,s,ca,col,21,4,0.1,-1.05,t,1.7,0.10,0.3,dd,closeY);
       ctx.restore();
     },
     afterDatasetsDraw:function(chart){
-      if(!on(chart)||!vis) return;
+      if(!on(chart)) return;
       var m=chart.getDatasetMeta(0), pts=m.data; if(!pts||pts.length<2) return;
       var ca=chart.chartArea, ctx=chart.ctx, t=performance.now()/1000, col=baseCol(m);
       var P=5.2, p=(t%P)/P;
@@ -10956,7 +10959,7 @@ window.seaOpenSearch = open;
     registered=true; Chart.register(plugin);
     var orig=Chart.prototype.toBase64Image;
     Chart.prototype.toBase64Image=function(){
-      if(this.canvas && this.canvas.id==='equityChart'){ window.__sbNoFx=true; try{ this.draw(); }catch(_){} var r; try{ r=orig.apply(this,arguments); } finally { window.__sbNoFx=false; try{ this.draw(); }catch(_){} } return r; }
+      if(this.canvas && (this.canvas.id==='equityChart'||this.canvas.id==='drawdownChart')){ window.__sbNoFx=true; try{ this.draw(); }catch(_){} var r; try{ r=orig.apply(this,arguments); } finally { window.__sbNoFx=false; try{ this.draw(); }catch(_){} } return r; }
       return orig.apply(this,arguments);
     };
     try{ if(typeof renderDashboard==='function') renderDashboard(); }catch(e){}
@@ -10964,14 +10967,159 @@ window.seaOpenSearch = open;
   var last=0;
   function tick(now){
     requestAnimationFrame(tick);
-    if(!vis||document.hidden||now-last<33) return; last=now;
-    try{ var c=(typeof charts!=='undefined')&&charts.equity; if(c&&c.canvas&&c.canvas.isConnected&&c.chartArea) c.draw(); }catch(e){}
+    if(document.hidden||now-last<33) return; last=now;
+    try{ if(typeof charts==='undefined') return; ['equity','drawdown'].forEach(function(k){ var c=charts[k]; if(c&&c.canvas&&c.canvas.isConnected&&c.chartArea&&VIS[c.canvas.id]!==false) c.draw(); }); }catch(e){}
   }
   window.addEventListener('load',function(){
     reg();
-    try{ var cv=document.getElementById('equityChart'); if(cv&&window.IntersectionObserver) new IntersectionObserver(function(es){ vis=es[0].isIntersecting; }).observe(cv); }catch(e){}
+    try{ ['equityChart','drawdownChart'].forEach(function(id){ var cv=document.getElementById(id); if(cv&&window.IntersectionObserver) new IntersectionObserver(function(es){ VIS[id]=es[0].isIntersecting; }).observe(cv); }); }catch(e){}
     requestAnimationFrame(tick);
   });
+})();
+</script>
+<style>
+/* v105: live extras — market sessions, count-up cards, calendar life, ring warnings */
+#sbSess{ margin:14px 0 0; }
+.sb-sess{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:12px 12px 10px; }
+.sb-sess-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:13.5px; font-weight:600; color:var(--text); }
+.sb-sess-head small{ color:var(--muted); font-weight:500; font-size:11.5px; }
+.sb-ov{ font-size:11px; font-weight:600; color:var(--purple); background:var(--purple-tint,rgba(0,82,255,.1)); border-radius:99px; padding:2px 9px; white-space:nowrap; }
+.sb-sess-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+@media (max-width:560px){ .sb-sess-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.sb-s{ background:var(--card-2); border-radius:12px; padding:9px 10px; min-width:0; }
+.sb-s-top{ display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--text); }
+.sb-dot{ width:8px; height:8px; border-radius:50%; background:var(--muted-2,#9aa); flex:none; position:relative; }
+.sb-s.open .sb-dot{ background:var(--green,#04D948); }
+.sb-s.open .sb-dot::after{ content:''; position:absolute; inset:-1px; border-radius:50%; border:2px solid var(--green,#04D948); animation:sbPulse 2s ease-out infinite; }
+@keyframes sbPulse{ from{ transform:scale(1); opacity:.7; } to{ transform:scale(3); opacity:0; } }
+.sb-bar{ height:4px; border-radius:2px; background:var(--border); margin:8px 0 6px; overflow:hidden; }
+.sb-bar i{ display:block; height:100%; width:0; background:var(--green,#04D948); border-radius:2px; transition:width .9s cubic-bezier(.2,.8,.2,1); }
+.sb-s-t{ font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sb-sess-foot{ margin-top:8px; font-size:11px; color:var(--muted-2,var(--muted)); }
+/* calendar */
+.week-days .cal-day{ animation:sbCalIn .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i,0) * 16ms); }
+@keyframes sbCalIn{ from{ opacity:0; transform:translateY(6px) scale(.96); } to{ opacity:1; transform:none; } }
+.cal-day-num.today{ animation:sbToday 2.4s ease-out infinite; }
+@keyframes sbToday{ 0%{ box-shadow:0 0 0 0 color-mix(in srgb,var(--purple) 50%,transparent); } 70%,100%{ box-shadow:0 0 0 10px transparent; } }
+#sbCalTip{ position:fixed; z-index:60; pointer-events:none; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:12px; padding:8px 12px; font-size:12px; line-height:1.6; box-shadow:0 10px 24px -10px rgba(0,0,0,.4); opacity:0; transition:opacity .12s; max-width:220px; }
+#sbCalTip.on{ opacity:1; }
+#sbCalTip b{ display:block; font-size:12.5px; }
+#sbCalTip .w{ color:var(--green); font-weight:600; direction:ltr; display:inline-block; } #sbCalTip .l{ color:var(--red); font-weight:600; direction:ltr; display:inline-block; }
+/* daily-limit ring */
+.sea-ring.sb-warn{ border-radius:50%; animation:sbWarn 2.8s ease-in-out infinite; }
+.sea-ring.sb-danger{ border-radius:50%; animation:sbDanger 1.5s ease-out infinite; }
+@keyframes sbWarn{ 0%,100%{ box-shadow:0 0 0 0 rgba(232,165,58,0); } 50%{ box-shadow:0 0 0 7px rgba(232,165,58,.22); } }
+@keyframes sbDanger{ 0%{ box-shadow:0 0 0 0 rgba(237,24,24,.5); } 100%{ box-shadow:0 0 0 14px rgba(237,24,24,0); } }
+@media (prefers-reduced-motion:reduce){ .week-days .cal-day,.cal-day-num.today,.sea-ring.sb-warn,.sea-ring.sb-danger,.sb-s.open .sb-dot::after{ animation:none !important; } }
+</style>
+<script>
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var AR = function(){ return typeof currentLang==='undefined' || currentLang!=='en'; };
+  var L = function(a,e){ return AR()?a:e; };
+
+  /* ---------- market sessions (clock-based, exchange time zones handle DST) ---------- */
+  var SESS=[{tz:'Australia/Sydney',s:480,e:1020,ar:'سيدني',en:'Sydney'},{tz:'Asia/Tokyo',s:540,e:1080,ar:'طوكيو',en:'Tokyo'},{tz:'Europe/London',s:480,e:1020,ar:'لندن',en:'London'},{tz:'America/New_York',s:480,e:1020,ar:'نيويورك',en:'New York'}];
+  var WD={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+  function parts(tz,now){ var p={}; new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).forEach(function(x){ p[x.type]=x.value; }); return {wd:WD[p.weekday], m:(+p.hour)*60+(+p.minute)}; }
+  function stateOf(S,now){
+    var l=parts(S.tz,now), wk=l.wd>=1&&l.wd<=5;
+    if(wk&&l.m>=S.s&&l.m<S.e) return {open:true,pct:(l.m-S.s)/(S.e-S.s),mins:S.e-l.m};
+    var d=0; if(!(wk&&l.m<S.s)){ d=1; while(((l.wd+d)%7)<1||((l.wd+d)%7)>5) d++; }
+    return {open:false,pct:0,mins:d*1440+S.s-l.m};
+  }
+  function fmt(m){ var d=Math.floor(m/1440), h=Math.floor(m%1440/60), mm=m%60;
+    if(AR()) return d? d+'ي '+h+'س' : (h? h+'س '+mm+'د' : mm+'د'); return d? d+'d '+h+'h' : (h? h+'h '+mm+'m' : mm+'m'); }
+  function sessRender(){
+    try{
+      var top=document.getElementById('seaTop'); if(!top) return;
+      var box=document.getElementById('sbSess');
+      if(!box){ box=document.createElement('div'); box.id='sbSess'; top.appendChild(box); }
+      var now=new Date(), st=SESS.map(function(S){ return stateOf(S,now); });
+      var overlap=st[2].open&&st[3].open;
+      var firstDraw=!box.firstChild;
+      box.innerHTML='<div class="sb-sess"><div class="sb-sess-head"><span>'+L('جلسات السوق','Market sessions')+'</span>'+(overlap?'<span class="sb-ov">'+L('تداخل لندن ونيويورك','London–New York overlap')+'</span>':'<small>'+L('الآن','Live')+'</small>')+'</div><div class="sb-sess-grid">'+
+        SESS.map(function(S,i){ var x=st[i]; return '<div class="sb-s'+(x.open?' open':'')+'"><div class="sb-s-top"><span class="sb-dot"></span>'+(AR()?S.ar:S.en)+'</div><div class="sb-bar"><i data-w="'+Math.round(x.pct*100)+'"></i></div><div class="sb-s-t">'+(x.open?L('تُغلق بعد ','Closes in '):L('تفتح بعد ','Opens in '))+fmt(x.mins)+'</div></div>'; }).join('')+
+        '</div><div class="sb-sess-foot">'+L('ساعات تقريبية متعارف عليها لكل جلسة، وتتبع التوقيت الصيفي لكل سوق.','Conventional approximate hours per session; follows each market’s daylight saving.')+'</div></div>';
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ [].forEach.call(box.querySelectorAll('.sb-bar i'),function(i){ i.style.width=i.getAttribute('data-w')+'%'; }); }); });
+    }catch(e){ console.warn('sessions',e); }
+  }
+
+  /* ---------- count-up on stat cards ---------- */
+  var STAT=['statWinRate','statNetPL','statPF','statTotal'], tweens={};
+  function countUp(el){
+    if(reduce) return;
+    var txt=el.textContent; if(txt===el.__sbLast) return;
+    var m=txt.match(/[\d,]*\.?\d+/); if(!m){ el.__sbVal=0; return; }
+    var pre=txt.slice(0,m.index), suf=txt.slice(m.index+m[0].length), dec=(m[0].split('.')[1]||'').length, tgt=parseFloat(m[0].replace(/,/g,''));
+    var from=el.__sbVal||0; el.__sbVal=tgt; if(from===tgt){ el.__sbLast=txt; return; }
+    cancelAnimationFrame(tweens[el.id]); var t0=performance.now(), D=750;
+    (function step(now){
+      var k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3), v=from+(tgt-from)*e;
+      var s=(k>=1)?txt:pre+v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;
+      el.__sbLast=s; el.textContent=s; if(k<1) tweens[el.id]=requestAnimationFrame(step);
+    })(t0);
+  }
+  function growKv(kv){
+    if(reduce) return; var svg=kv.querySelector('svg'); if(!svg) return;
+    var rects=svg.querySelectorAll('rect'), circles=svg.querySelectorAll('circle'), E='cubic-bezier(.2,.8,.2,1)';
+    try{
+      if(circles.length===2){ var c=circles[1], da=c.getAttribute('stroke-dasharray')||'', pr=da.split(' '); c.animate([{strokeDasharray:'0 '+pr[1]},{strokeDasharray:da}],{duration:950,easing:E,fill:'backwards'}); }
+      else if(rects.length>2){ [].forEach.call(rects,function(r,i){ r.style.transformBox='fill-box'; r.style.transformOrigin='50% 100%'; r.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:620,delay:i*45,easing:E,fill:'backwards'}); }); }
+      else if(rects.length===2){ [].forEach.call(rects,function(r,i){ r.style.transformBox='fill-box'; r.style.transformOrigin='0% 50%'; r.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:850,delay:i*110,easing:E,fill:'backwards'}); }); }
+      else { svg.animate({clipPath:['inset(0 100% 0 0)','inset(0 0 0 0)']},{duration:1000,easing:E}); }
+    }catch(e){}
+  }
+
+  /* ---------- calendar ---------- */
+  function decorateCal(){
+    var cells=document.querySelectorAll('#calWeeksWrap .cal-day'); for(var i=0;i<cells.length;i++) cells[i].style.setProperty('--i',i);
+  }
+  var tip=null;
+  function tipEl(){ if(!tip){ tip=document.createElement('div'); tip.id='sbCalTip'; document.body.appendChild(tip); } return tip; }
+  function calOver(e){
+    if(e.pointerType!=='mouse') return; var c=e.target.closest&&e.target.closest('.cal-day'); if(!c){ return; }
+    var oc=c.getAttribute('onclick')||''; var mm=oc.match(/(\d{4}-\d{2}-\d{2})/); if(!mm) return;
+    var key=mm[1], list=(typeof trades!=='undefined'?trades:[]).filter(function(t){ return t.date===key; }); if(!list.length) return;
+    var net=0,w=0,l=0; list.forEach(function(t){ net+=t.pl; if(t.pl>0) w++; else if(t.pl<0) l++; });
+    var dl=''; try{ dl=new Intl.DateTimeFormat(AR()?'ar-OM-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'long'}).format(new Date(key+'T12:00:00')); }catch(_){ dl=key; }
+    var money=(typeof fmtMoney==='function')?fmtMoney(net):('$'+net.toFixed(2));
+    var el=tipEl(); el.innerHTML='<b>'+dl+'</b>'+list.length+' '+L('صفقة','trades')+' · <span class="w">'+w+'</span> / <span class="l">'+l+'</span><br><span class="'+(net>=0?'w':'l')+'">'+money+'</span>';
+    var r=c.getBoundingClientRect(); el.classList.add('on');
+    var x=Math.min(Math.max(8,r.left+r.width/2-el.offsetWidth/2),innerWidth-el.offsetWidth-8); el.style.left=x+'px'; el.style.top=Math.max(8,r.top-el.offsetHeight-8)+'px';
+  }
+  function calOut(){ if(tip) tip.classList.remove('on'); }
+
+  /* ---------- daily-limit ring ---------- */
+  function decorateRing(){
+    var rings=document.querySelectorAll('#seaToday .sea-ring');
+    [].forEach.call(rings,function(r){ var c=r.querySelector('circle:last-child'); var s=(c&&c.getAttribute('stroke'))||'';
+      r.classList.toggle('sb-danger',/red/i.test(s)); r.classList.toggle('sb-warn',/E8A53A/i.test(s)); });
+  }
+
+  /* ---------- one observer for the dashboard ---------- */
+  var rafR=0;
+  function onMut(ms){
+    var cal=false, ring=false;
+    for(var i=0;i<ms.length;i++){
+      var m=ms[i], t=m.target;
+      if(t.id && STAT.indexOf(t.id)>=0){ countUp(t); continue; }
+      if(t.closest){ if(t.closest('#calWeeksWrap')) cal=true; if(t.closest('#seaToday')) ring=true; }
+      for(var j=0;j<m.addedNodes.length;j++){ var n=m.addedNodes[j]; if(n.nodeType!==1) continue;
+        if(n.classList&&n.classList.contains('kv')) growKv(n); else if(n.querySelectorAll){ [].forEach.call(n.querySelectorAll('.kv'),growKv); } }
+    }
+    if(cal) decorateCal();
+    if(ring&&!rafR) rafR=requestAnimationFrame(function(){ rafR=0; decorateRing(); });
+  }
+  function boot(){
+    var dash=document.getElementById('view-dashboard'); if(!dash){ setTimeout(boot,300); return; }
+    new MutationObserver(onMut).observe(dash,{subtree:true,childList:true});
+    STAT.forEach(function(id){ var el=document.getElementById(id); if(el) countUp(el); });
+    decorateCal(); decorateRing(); sessRender();
+    var cw=document.getElementById('calWeeksWrap'); if(cw){ cw.addEventListener('pointerover',calOver); cw.addEventListener('pointerout',calOut); }
+    setInterval(function(){ if(!document.hidden) sessRender(); },20000);
+  }
+  if(document.readyState==='complete') setTimeout(boot,400); else window.addEventListener('load',function(){ setTimeout(boot,400); });
 })();
 </script>
 </body>
