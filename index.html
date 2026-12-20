@@ -2077,6 +2077,7 @@
   #view-journal .panel:has(#openPositionsEmpty[style*="block"]) .panel-title{ margin:0 !important; }
   #view-journal .panel:has(#openPositionsEmpty[style*="block"]) #openPositionsEmpty{ display:none !important; }
   #journalCards .jcard-meta span:first-child{ display:none; }
+  #journalCards .jcard.open .jcard-meta span:nth-child(2){ display:none; }
 
   /* ---- round 2: dashboard rest + analytics ---- */
   #view-dashboard .panel, #view-analytics .panel{ background:none !important; border:0 !important; border-top:1px solid var(--border) !important; border-radius:0 !important; padding:16px 2px !important; }
@@ -7534,7 +7535,7 @@ function renderCharts(stats){
   if(charts.perf) charts.perf.destroy();
   charts.perf = new Chart(document.getElementById('perfChart'), {
     type:'doughnut',
-    data:{ labels:[t('modal.win'), t('modal.loss')], datasets:[{ data:perfData, backgroundColor:[cTeal,cPink], borderWidth:0, cutout:'72%' }] },
+    data:{ labels:[t('modal.win'), t('modal.loss')], datasets:[{ data:perfData, backgroundColor:(wins+losses)>0 ? [cGreen,cRed] : [cBorder,cBorder], borderWidth:0, cutout:'72%' }] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
       tooltip:{ backgroundColor:cCard2, borderColor:cBorder, borderWidth:1, titleColor:cMuted, bodyColor:cText, padding:8, displayColors:false } } }
   });
