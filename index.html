@@ -11247,5 +11247,144 @@ window.seaOpenSearch = open;
   },{passive:true});
 })();
 </script>
+<style>
+/* v107: live win-rate gauge + performance donut */
+.gauge-scale{ position:relative; align-items:center; }
+.sbg-delta{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:11px; font-weight:600; font-family:inherit; white-space:nowrap; padding:2px 9px; border-radius:99px; opacity:0; transition:opacity .4s; }
+.sbg-delta.on{ opacity:1; }
+.sbg-delta.up{ color:var(--green); background:color-mix(in srgb, var(--green) 12%, transparent); }
+.sbg-delta.dn{ color:var(--red); background:color-mix(in srgb, var(--red) 12%, transparent); }
+.donut-wrap{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.donut-center{ pointer-events:none; transition:opacity .22s, transform .22s; }
+.donut-center.sbg-out{ opacity:0; transform:scale(.88); }
+.sbg-dots{ display:flex; align-items:center; justify-content:center; gap:5px; margin:8px 0 12px; font-size:11px; color:var(--muted); }
+.sbg-dots i{ width:9px; height:9px; border-radius:50%; background:var(--border); opacity:0; transform:scale(.3); animation:sbgPop .45s cubic-bezier(.34,1.56,.64,1) forwards; animation-delay:calc(.8s + var(--k)*70ms); }
+@keyframes sbgPop{ to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){ .sbg-dots i{ animation:none; opacity:1; transform:none; } }
+.donut-hint{ position:absolute; bottom:-12px; left:50%; transform:translateX(-50%); display:flex; gap:4px; pointer-events:none; }
+.donut-hint i{ width:5px; height:5px; border-radius:50%; background:var(--border); transition:background .3s, transform .3s; }
+.donut-hint i.on{ background:var(--purple-soft, var(--purple)); transform:scale(1.25); }
+</style>
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var AR=function(){ return typeof currentLang==='undefined'||currentLang!=='en'; };
+  var VIS={gaugeChart:true,perfChart:true};
+  function cv(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function mine(c){ return c&&c.canvas&&(c.canvas.id==='gaugeChart'||c.canvas.id==='perfChart')&&!window.__sbNoFx; }
+  function T(){ return (typeof trades!=='undefined'&&trades)||[]; }
+  function sumPL(arr){ return arr.reduce(function(a,t){ return a+(+t.pl||0); },0); }
+  function money(v){ return '\u2066'+((typeof fmtMoney==='function')?fmtMoney(v):'$'+v.toFixed(0))+'\u2069'; }
+
+  /* count-up for the gauge percentage */
+  var gp=document.getElementById('gaugePct'), gTw=0, gLast='';
+  function countGauge(){
+    if(!gp||reduce) return; var tx=gp.textContent; if(tx===gLast) return;
+    var m=tx.match(/^(\d+)%$/); if(!m){ gLast=tx; return; } var tgt=+m[1], t0=performance.now();
+    cancelAnimationFrame(gTw);
+    (function step(n){ var k=Math.min(1,(n-t0)/1200), v=Math.round(tgt*(1-Math.pow(1-k,3))); gLast=k>=1?tx:v+'%'; gp.textContent=gLast; if(k<1) gTw=requestAnimationFrame(step); })(t0);
+  }
+  if(gp) new MutationObserver(function(){ if(gp.textContent!==gLast) countGauge(); }).observe(gp,{childList:true,characterData:true,subtree:true});
+
+  /* week-over-week delta, centred in the scale row */
+  var scale=document.querySelector('.gauge-scale'), dEl=null;
+  function weekDelta(){
+    try{
+      if(!scale) return; if(!dEl){ dEl=document.createElement('span'); dEl.className='sbg-delta'; scale.appendChild(dEl); }
+      var now=new Date(); function key(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+      var a=new Date(now); a.setDate(a.getDate()-6); var b=new Date(a); b.setDate(b.getDate()-7), ka=key(a), kb=key(b), kn=key(now);
+      var cur=T().filter(function(t){ return t.date>=ka&&t.date<=kn; }), prv=T().filter(function(t){ return t.date>=kb&&t.date<ka; });
+      if(!cur.length||!prv.length){ dEl.classList.remove('on'); return; }
+      var wr=function(x){ return x.filter(function(t){ return t.pl>0; }).length/x.length*100; }, d=Math.round(wr(cur)-wr(prv));
+      dEl.className='sbg-delta on '+(d>0?'up':d<0?'dn':''); dEl.textContent=d===0?(AR()?'مستقرة عن الأسبوع الماضي':'Flat vs last week'):((d>0?'▲ ':'▼ ')+Math.abs(d)+(AR()?' نقطة عن الأسبوع الماضي':' pts vs last week'));
+    }catch(e){}
+  }
+
+  /* chart plugin */
+  var plugin={ id:'sbGP',
+    beforeInit:function(c){
+      if(!mine(c)) return; var o=c.config.options||(c.config._config.options={}), perf=c.canvas.id==='perfChart';
+      if(!reduce) o.animation={ duration:1400, easing:'easeOutQuart', delay:function(x){ return (perf&&x.type==='data'&&x.mode==='default')?x.dataIndex*380:0; } };
+      if(perf){
+        c.data.datasets[0].hoverOffset=9;
+        o.plugins=o.plugins||{}; o.plugins.tooltip=o.plugins.tooltip||{};
+        o.plugins.tooltip.displayColors=false;
+        o.plugins.tooltip.callbacks={ title:function(){ return ''; }, label:function(x){
+          var all=T(), tot=all.length||1, w=all.filter(function(t){ return t.pl>0; }), l=all.filter(function(t){ return t.pl<0; }), win=x.dataIndex===0, arr=win?w:l;
+          return [(win?(AR()?'رابحة: ':'Wins: '):(AR()?'خاسرة: ':'Losses: '))+arr.length+' ('+Math.round(arr.length/tot*100)+'%)', (AR()?'الصافي: ':'Net: ')+money(sumPL(arr))]; } };
+      }
+    },
+    afterInit:function(c){ if(mine(c)) c.$sbT0=performance.now(); weekDelta(); },
+    afterDatasetsDraw:function(c){
+      if(!mine(c)||reduce||VIS[c.canvas.id]===false) return;
+      var m=c.getDatasetMeta(0), el=m.data&&m.data[0]; if(!el||!c.chartArea) return;
+      var ctx=c.ctx, now=performance.now(), age=(now-(c.$sbT0||now))/1000, cx=el.x, cy=el.y, ro=el.outerRadius, ri=el.innerRadius;
+      ctx.save();
+      if(c.canvas.id==='gaugeChart'){
+        if(!(T().length)) { ctx.restore(); return; }
+        var txt=cv('--text')||'#222', gcol=c.data.datasets[0].backgroundColor[0];
+        var dt=age-1.3, ang=el.endAngle+(dt>0?(0.1*Math.exp(-dt*1.8)*Math.cos(dt*9)+0.008*Math.sin(now/900)):0);
+        var ca=Math.cos(ang), sa=Math.sin(ang);
+        ctx.lineCap='round'; ctx.strokeStyle=txt; ctx.lineWidth=3; ctx.shadowColor='rgba(0,0,0,.25)'; ctx.shadowBlur=4;
+        ctx.beginPath(); ctx.moveTo(cx+ca*(ri-2),cy+sa*(ri-2)); ctx.lineTo(cx+ca*(ro+5),cy+sa*(ro+5)); ctx.stroke();
+        ctx.shadowBlur=0; ctx.fillStyle=txt; ctx.beginPath(); ctx.arc(cx+ca*(ri-2),cy+sa*(ri-2),3.2,0,6.283); ctx.fill();
+        /* 60% target mark */
+        var ta=el.startAngle+0.6*Math.PI, tc=Math.cos(ta), ts=Math.sin(ta), hit=(c.data.datasets[0].data[0]||0)>=60;
+        ctx.strokeStyle=cv('--muted')||'#888'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(cx+tc*(ro+3),cy+ts*(ro+3)); ctx.lineTo(cx+tc*(ro+9),cy+ts*(ro+9)); ctx.stroke();
+        var px=cx+tc*(ro+14), py=cy+ts*(ro+14);
+        if(hit&&age>1.4){ var pu=(now%2200)/2200; ctx.globalAlpha=(1-pu)*.5; ctx.fillStyle=gcol; ctx.beginPath(); ctx.arc(px,py,3.5+pu*8,0,6.283); ctx.fill(); ctx.globalAlpha=1; }
+        ctx.fillStyle=hit?gcol:(cv('--muted')||'#888'); ctx.beginPath(); ctx.arc(px,py,3.2,0,6.283); ctx.fill();
+      } else {
+        var cols=c.data.datasets[0].backgroundColor;
+        /* orbiting light on the ring */
+        var rm=(ri+ro)/2, th=(now/7000%1)*6.283-1.5708;
+        for(var i=0;i<5;i++){ ctx.globalAlpha=.85*(1-i/5); ctx.fillStyle='#fff'; ctx.shadowColor='rgba(255,255,255,.9)'; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(cx+Math.cos(th-i*.07)*rm,cy+Math.sin(th-i*.07)*rm,(3.1-i*.4),0,6.283); ctx.fill(); }
+        ctx.globalAlpha=1; ctx.shadowBlur=0;
+      }
+      ctx.restore();
+    }
+  };
+  function reg(){ if(typeof Chart==='undefined'){ setTimeout(reg,200); return; } try{ Chart.register(plugin); if(typeof renderDashboard==='function') renderDashboard(); }catch(e){ console.warn('sbGP',e); } }
+  reg();
+
+  /* redraw loop */
+  var last=0;
+  function tick(n){ requestAnimationFrame(tick); if(reduce||document.hidden||n-last<33) return; last=n;
+    try{ if(typeof charts==='undefined') return; ['gauge','perf'].forEach(function(k){ var c=charts[k]; if(c&&c.canvas&&c.canvas.isConnected&&c.chartArea&&VIS[c.canvas.id]!==false) c.draw(); }); }catch(e){} }
+  requestAnimationFrame(tick);
+  window.addEventListener('load',function(){ ['gaugeChart','perfChart'].forEach(function(id){ var e=document.getElementById(id); if(e&&window.IntersectionObserver) new IntersectionObserver(function(es){ VIS[id]=es[0].isIntersecting; }).observe(e); }); weekDelta(); });
+  setInterval(weekDelta,15000);
+
+  /* last 10 trades, dot by dot */
+  var dots=null, dsig='';
+  function drawDots(){
+    try{
+      if(!wrap0) return; var last=T().slice().sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; }).slice(-10), sig=last.map(function(t){ return t.pl>0?'w':t.pl<0?'l':'b'; }).join('');
+      if(!dots){ dots=document.createElement('div'); dots.className='sbg-dots'; wrap0.parentNode.insertBefore(dots,wrap0.nextSibling); }
+      if(sig===dsig) return; dsig=sig; var g=cv('--green')||'#2a9d8f', r=cv('--red')||'#e76f51';
+      dots.innerHTML=last.length?'<span>'+(AR()?'آخر '+last.length+' صفقات':'Last '+last.length)+'</span>'+last.map(function(t,i){ return '<i style="--k:'+i+';background:'+(t.pl>0?g:t.pl<0?r:'var(--muted)')+'"></i>'; }).join(''):'';
+    }catch(e){}
+  }
+  var wrap0=document.querySelector('.donut-wrap'); setInterval(drawDots,1500); setTimeout(drawDots,900);
+
+  /* rotating centre of the donut */
+  var wrap=document.querySelector('.donut-wrap'), cen=wrap&&wrap.querySelector('.donut-center'), nEl=document.getElementById('perfCenter'), lEl=cen&&cen.querySelector('.l'), idx=0, hint=null, lastTap=0;
+  function state(i){
+    var all=T(), tot=all.length, w=all.filter(function(t){ return t.pl>0; }).length, net=sumPL(all);
+    if(i===1) return [tot?Math.round(w/tot*100)+'%':'—', AR()?'نسبة النجاح':'win rate'];
+    if(i===2) return [money(net), AR()?'صافي الربح':'net P/L'];
+    return [w+'/'+tot, AR()?'رابحة':'won'];
+  }
+  function show(i){
+    if(!cen||!nEl) return; idx=i; cen.classList.add('sbg-out');
+    setTimeout(function(){ var s=state(i); nEl.textContent=s[0]; nEl.style.fontSize=s[0].length>7?'15px':''; if(lEl) lEl.textContent=s[1]; cen.classList.remove('sbg-out'); if(hint) [].forEach.call(hint.children,function(d,k){ d.classList.toggle('on',k===i); }); },reduce?0:200);
+  }
+  if(wrap&&cen){
+    hint=document.createElement('div'); hint.className='donut-hint'; hint.innerHTML='<i class="on"></i><i></i><i></i>'; wrap.appendChild(hint);
+    wrap.addEventListener('click',function(){ lastTap=Date.now(); show((idx+1)%3); });
+    setInterval(function(){ if(!document.hidden&&VIS.perfChart!==false&&Date.now()-lastTap>9000&&T().length) show((idx+1)%3); },5000);
+  }
+})();
+</script>
 </body>
 </html>
