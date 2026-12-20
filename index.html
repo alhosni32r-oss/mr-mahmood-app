@@ -7,7 +7,7 @@
 
 <!-- PWA: installable app metadata -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0A0E16">
+<meta name="theme-color" content="#F2ECE2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js" defer></script>
 <!-- jsPDF and html2canvas are intentionally NOT loaded here — they're only
@@ -1763,6 +1764,176 @@
   .fd-facts{ display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); }
   .fd-facts b{ color:var(--text); }
   @media (max-width:600px){ #fdPayoutForm{ grid-template-columns:1fr 1fr; } #fdPayoutForm button{ grid-column:1/-1; width:100%; } }
+
+  /* =====================================================================
+     v96 DESIGN LAYER — "Sea & Sand" (بحر ورمل)
+     Omani sea teal + warm sand, Kufi headings, Vazirmatn figures, soft
+     rounded surfaces, coral reserved for the add action and for losses.
+     Two palettes: "light" (sand day, the default) and "dark" (sea night).
+     Overrides every earlier layer; the other themes keep working.
+     ===================================================================== */
+  :root{
+    --arabic: 'Noto Kufi Arabic', 'Vazirmatn', sans-serif;
+    --display: 'Noto Kufi Arabic', 'Vazirmatn', sans-serif;
+    --mono: 'Vazirmatn', 'Noto Kufi Arabic', sans-serif;
+    --num: 'Vazirmatn', sans-serif;
+    --radius: 22px;
+    --r-lg: 26px; --r-md: 18px; --r-sm: 12px;
+    --coral: #E2674A;
+    --shadow: 0 1px 0 color-mix(in srgb, var(--border) 70%, transparent), 0 14px 32px -24px rgba(13,74,80,.45);
+    --ease: cubic-bezier(.2,.8,.2,1);
+  }
+  html[data-theme="light"]{
+    color-scheme: light;
+    --bg:#F2ECE2; --bg-2:#F7F2EA; --card:#FFFDF9; --card-2:#F6F0E6; --header-bg:#EFE8DC;
+    --border:#E6DDCF; --text:#1B2627; --muted:#6C7775; --muted-2:#7A8482;
+    --purple:#0D4A50; --purple-soft:#13666E; --purple-tint:#E2EEEB; --on-accent:#FFFDF9;
+    --green:#1E8A6A; --green-ink:#136B51; --red:#D4583C; --red-ink:#A6412A; --teal:#2A9D8F; --teal-ink:#11594F; --pink:#E2674A;
+    --coral:#E2674A;
+    --hero-a:#13666E; --hero-b:#0D4A50; --hero-ink:#F6F1E8;
+  }
+  html[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#081315; --bg-2:#0B181B; --card:#10201F; --card-2:#152A29; --header-bg:#183230;
+    --border:#21393A; --text:#EEE8DD; --muted:#93A6A2; --muted-2:#82958F;
+    --purple:#3FB8A9; --purple-soft:#6FD3C5; --purple-tint:#123534; --on-accent:#05201E;
+    --green:#4CC79D; --green-ink:#6FDDB6; --red:#F08467; --red-ink:#FFA58C; --teal:#3FB8A9; --teal-ink:#7CE0D2; --pink:#F08467;
+    --coral:#EE7457;
+    --hero-a:#16585C; --hero-b:#0B3436; --hero-ink:#F2ECE2;
+    --shadow: 0 0 0 1px var(--border);
+  }
+
+  body{ font-family:var(--arabic); background:var(--bg); color:var(--text); line-height:1.7; }
+  .stat-value, .an-kpi-value, .pc-result-value, .pc-risk-value, .result-hero .v, #gaugePct, .an-row-net,
+  .jcard-pl, .mono-cell, .cal-day-pl, .perf-row .v, .pill, .fd-size, .fd-head-risk strong, .fd-quick-lots strong,
+  .fd-line-top strong, .fd-price strong, .fd-calc-out strong, .sea-num{ font-family:var(--num) !important; font-feature-settings:"tnum" 1; }
+
+  /* surfaces */
+  .panel, .stat-card, .jcard, .note-card, .account-row, .fd-card, .fd-meter, .fd-hero, .sheet, .modal{
+    border-radius:var(--radius) !important; border:1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    background:var(--card); box-shadow:var(--shadow) !important; }
+  .stat-card:hover, .panel:hover{ border-color:var(--border); }
+  .panel-title, .fd-sec-title{ font-family:var(--display); font-weight:600; font-size:15.5px; }
+  svg.ico{ color:var(--teal) !important; }
+  .topbar h1{ font-family:var(--display); font-weight:700; font-size:26px; line-height:1.4; }
+  .topbar p{ color:var(--muted); }
+
+  /* controls */
+  .btn-primary{ background:var(--purple) !important; color:var(--on-accent) !important; border:0 !important; border-radius:14px !important; font-weight:600;
+    transition:transform .15s var(--ease), filter .15s; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-primary:active, .btn-ghost:active, .tab:active{ transform:scale(.97); }
+  .btn-ghost{ border-radius:14px !important; border:1px solid var(--border) !important; background:var(--card) !important; color:var(--text) !important; }
+  .btn-danger{ border-radius:12px !important; }
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea{
+    border-radius:14px !important; background:var(--card-2) !important; border:1px solid var(--border) !important; color:var(--text) !important; font-family:var(--arabic); }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible{ outline:2px solid var(--teal) !important; outline-offset:2px; }
+  .menu-item.active{ background:var(--purple-tint) !important; color:var(--purple-soft) !important; }
+
+  /* desktop sidebar */
+  @media (min-width: 901px){
+    .sidebar{ background:var(--card) !important; border-inline-end:1px solid var(--border); }
+  }
+
+  /* phone: header + bottom bar */
+  @media (max-width: 900px){
+    :root{ --tabbar-h:70px; }
+    .sidebar{ background:color-mix(in srgb, var(--bg) 90%, transparent) !important; border-bottom:1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+    .tabbar{ left:0 !important; right:0 !important; bottom:0 !important; border-radius:26px 26px 0 0 !important;
+      height:calc(var(--tabbar-h) + env(safe-area-inset-bottom)) !important; padding:0 8px env(safe-area-inset-bottom) !important;
+      background:color-mix(in srgb, var(--card) 94%, transparent) !important; border:0 !important; border-top:1px solid var(--border) !important;
+      box-shadow:0 -12px 30px -22px rgba(13,74,80,.5) !important; }
+    .tab{ font-size:11px !important; color:var(--muted) !important; }
+    .tab.active{ color:var(--purple-soft) !important; }
+    .tab.active svg{ color:var(--purple-soft) !important; }
+    .tab-add{ width:58px !important; height:58px !important; border-radius:20px !important; margin-top:-30px !important;
+      background:var(--coral) !important; color:#fff !important; box-shadow:0 12px 22px -10px color-mix(in srgb, var(--coral) 85%, transparent) !important; }
+    .main{ padding-bottom:calc(var(--tabbar-h) + 26px + env(safe-area-inset-bottom)) !important; }
+    /* the hero now leads the dashboard, so the old big net-P&L tile goes back in line */
+    .stats-grid .stat-card:nth-child(2){ order:0 !important; grid-column:auto !important; padding:14px !important; }
+    .stats-grid .stat-card:nth-child(2) .stat-value{ font-size:24px !important; margin-bottom:6px !important; }
+    #view-dashboard > .topbar{ display:none; }
+  }
+  .sheet{ border-radius:28px 28px 0 0 !important; }
+  .sheet-action{ border-radius:var(--r-md) !important; background:var(--card-2) !important; }
+  .sheet-action-icon{ background:var(--purple-tint) !important; color:var(--purple-soft) !important; border-radius:14px !important; }
+
+  /* journal cards: compact, actions as small buttons on one line */
+  .jcard{ padding:14px 16px !important; }
+  .jcard-actions{ justify-content:flex-end; gap:6px !important; margin-top:4px; }
+  .jcard-actions button{ flex:0 0 auto !important; min-height:36px !important; padding:6px 14px !important; font-size:12.5px !important; border-radius:12px !important; }
+  .jcard-meta{ margin:4px 0 6px !important; }
+
+  /* calendar */
+  .cal-day{ border-radius:14px !important; }
+
+  /* ---------------- dashboard hero ---------------- */
+  .sea-greet{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin:2px 2px 14px; }
+  .sea-greet h2{ font-family:var(--display); font-weight:700; font-size:20px; line-height:1.5; margin:0; }
+  .sea-greet small{ display:block; font-size:12.5px; color:var(--muted); font-weight:400; }
+  .sea-avatar{ width:44px; height:44px; flex:none; border-radius:15px; background:var(--purple); color:var(--on-accent); display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:700; font-size:18px; }
+  .sea-hero{ position:relative; overflow:hidden; border-radius:var(--r-lg); padding:20px 20px 0; margin-bottom:14px; color:var(--hero-ink);
+    background:linear-gradient(160deg, var(--hero-a), var(--hero-b) 72%); box-shadow:0 18px 40px -26px rgba(13,74,80,.8); }
+  .sea-hero-k{ display:flex; justify-content:space-between; gap:10px; font-size:12.5px; opacity:.85; }
+  .sea-hero-v{ font-family:var(--num); font-weight:700; font-size:44px; line-height:1.15; margin-top:8px; direction:ltr; unicode-bidi:isolate; text-align:start; }
+  html[dir="rtl"] .sea-hero-v{ text-align:right; }
+  .sea-hero-s{ font-size:13px; opacity:.88; margin-top:4px; }
+  .sea-hero svg{ display:block; width:calc(100% + 40px); height:92px; margin:10px -20px 0; }
+  .sea-today{ margin-bottom:14px; }
+  .sea-today-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
+  .sea-today-head b{ font-family:var(--display); font-weight:600; font-size:15.5px; }
+  .sea-today-head span{ font-size:12px; color:var(--muted); }
+  .sea-status{ display:flex; gap:14px; align-items:center; }
+  .sea-ring{ width:76px; height:76px; flex:none; position:relative; }
+  .sea-ring svg{ width:76px; height:76px; transform:rotate(-90deg); }
+  .sea-ring b{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--num); font-size:17px; }
+  .sea-status p{ font-size:14px; line-height:1.9; margin:0; }
+  .sea-status p b{ color:var(--purple-soft); font-family:var(--num); }
+  .sea-status p b.loss{ color:var(--red-ink); }
+  .sea-lot{ display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--card-2); border-radius:var(--r-md); padding:12px 14px; margin-top:12px; }
+  .sea-lot span{ font-size:12px; color:var(--muted); display:block; }
+  .sea-lot strong{ font-family:var(--num); font-size:26px; color:var(--purple-soft); }
+  .sea-lot .sea-tag{ background:var(--purple); color:var(--on-accent); font-size:12px; border-radius:999px; padding:6px 12px; font-family:var(--num); white-space:nowrap; }
+  .sea-cta{ margin-top:12px; width:100%; }
+  .sea-ask{ width:100%; display:flex; align-items:center; gap:10px; text-align:start; background:var(--card); border:1.5px solid var(--border); border-radius:20px;
+    padding:12px 14px; margin-bottom:14px; color:var(--muted); font:inherit; font-size:14px; cursor:pointer; min-height:52px; }
+  .sea-ask i{ width:32px; height:32px; border-radius:11px; flex:none; background:var(--purple-tint); color:var(--teal); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:700; }
+  #view-dashboard.is-empty .sea-greet{ display:flex !important; }
+  @media (min-width: 901px){
+    .sea-top{ display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start; }
+    .sea-greet{ display:none; }
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .view.active{ animation:seaIn .28s var(--ease); }
+    @keyframes seaIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+  }
+  #view-dashboard.is-empty .sea-top{ display:none; }
+  /* review cycle 1 */
+  html{ background:var(--bg); }
+  @media (min-width: 901px){ .sidebar{ min-height:100vh; } }
+  #view-dashboard .bottom-grid{ margin-bottom:18px; }
+  .wk-net, #maxDrawdownChip, .cal-month-stats .cal-stat-chip:not(:has(svg)){ unicode-bidi:isolate; direction:ltr; }
+  .sea-recent{ display:none; }
+  @media (max-width: 700px){
+    #recentTradesWrap table{ display:none; }
+    .sea-recent{ display:flex; flex-direction:column; }
+  }
+  .sea-rrow{ display:flex; align-items:center; gap:12px; padding:10px 0; }
+  .sea-rrow + .sea-rrow{ border-top:1px solid var(--border); }
+  .sea-rtag{ width:42px; height:42px; flex:none; border-radius:14px; display:flex; align-items:center; justify-content:center; font-family:var(--num); font-size:11.5px; font-weight:700; }
+  .sea-rtag.up{ background:color-mix(in srgb, var(--green) 15%, transparent); color:var(--green-ink); }
+  .sea-rtag.down{ background:color-mix(in srgb, var(--red) 14%, transparent); color:var(--red-ink); }
+  .sea-rrow b{ font-family:var(--num); font-weight:600; font-size:15px; }
+  .sea-rrow small{ display:block; font-size:12px; color:var(--muted); }
+  .sea-rrow .sea-rpl{ margin-inline-start:auto; font-family:var(--num); font-weight:700; font-size:15px; unicode-bidi:isolate; direction:ltr; }
+  .sea-rpl.up{ color:var(--green-ink); } .sea-rpl.down{ color:var(--red-ink); }
+  /* review cycle 2: even 2x2 KPI grid on phones */
+  @media (max-width: 900px){
+    #view-dashboard .stats-grid{ grid-template-columns:1fr 1fr !important; gap:10px !important; margin-inline:0 !important; }
+    #view-dashboard .stats-grid .stat-card{ grid-column:auto !important; order:0 !important; margin:0 !important; padding:14px !important; min-width:0; }
+    #view-dashboard .stats-grid .stat-value{ font-size:22px !important; }
+    #view-dashboard .stats-grid .stat-label{ font-size:12px; }
+  }
 </style>
 </head>
 <body>
@@ -1873,7 +2044,7 @@
         <span class="sidebar-status-dot" id="sidebarSyncDot"></span>
         <span id="sidebarSyncText" data-i18n="sidebar.offline">غير متصل</span>
       </span>
-      <span id="sidebarVersionText">v95</span>
+      <span id="sidebarVersionText">v96</span>
     </div>
   </div>
 </aside>
@@ -2485,15 +2656,15 @@
       <h3 data-i18n="settings.theme">مظهر التطبيق</h3>
       <div class="settings-sub" data-i18n="settings.themeSub">اختر النمط اللوني الذي يناسبك — يشمل الوضع الليلي والنهاري وأنماط إضافية</div>
       <div class="theme-grid" id="themeGrid">
-        <div class="theme-card" data-theme="dark">
-          <div class="theme-swatch"><span style="background:#0A0E16"></span><span style="background:#131A28"></span><span style="background:#4C7EF3"></span><span style="background:#3FC4D4"></span></div>
-          <div class="theme-card-name"><span data-i18n="theme.dark">كحلي داكن</span>
+        <div class="theme-card" data-theme="light">
+          <div class="theme-swatch"><span style="background:#F2ECE2"></span><span style="background:#FFFDF9"></span><span style="background:#0D4A50"></span><span style="background:#E2674A"></span></div>
+          <div class="theme-card-name"><span data-i18n="theme.light">بحر ورمل</span>
             <span class="theme-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></span>
           </div>
         </div>
-        <div class="theme-card" data-theme="light">
-          <div class="theme-swatch"><span style="background:#F5F5F8"></span><span style="background:#FFFFFF"></span><span style="background:#3D6FE0"></span><span style="background:#0D9488"></span></div>
-          <div class="theme-card-name"><span data-i18n="theme.light">فاتح نهاري</span>
+        <div class="theme-card" data-theme="dark">
+          <div class="theme-swatch"><span style="background:#081315"></span><span style="background:#10201F"></span><span style="background:#3FB8A9"></span><span style="background:#EE7457"></span></div>
+          <div class="theme-card-name"><span data-i18n="theme.dark">بحر ليلي</span>
             <span class="theme-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></span>
           </div>
         </div>
@@ -3596,7 +3767,7 @@ const TRANSLATIONS = {
     'settings.storageOff': 'الحفظ التلقائي غير متاح في هذه البيئة. بياناتك محفوظة في هذه الجلسة فقط — استخدم "تصدير" قبل إغلاق الصفحة، أو اربط ملف حفظ تلقائي من صفحة الإعدادات (Chrome/Edge).',
 
 
-    'theme.dark': 'كحلي داكن', 'theme.light': 'فاتح نهاري', 'theme.midnight': 'أزرق منتصف الليل',
+    'theme.dark': 'بحر ليلي', 'theme.light': 'بحر ورمل', 'theme.midnight': 'أزرق منتصف الليل',
     'theme.emerald': 'زمردي داكن', 'theme.gold': 'ذهبي وأسود', 'theme.graphite': 'رمادي مريح للعين',
     'theme.toDark': 'التبديل للوضع الليلي', 'theme.toLight': 'التبديل للوضع النهاري',
 
@@ -3904,7 +4075,7 @@ const TRANSLATIONS = {
     'settings.storageOff': 'Auto-save is not available in this environment. Your data is kept for this session only — use "Export" before closing the page, or link an auto-save file from Settings (Chrome/Edge).',
 
 
-    'theme.dark': 'Dark Navy', 'theme.light': 'Light Day', 'theme.midnight': 'Midnight Blue',
+    'theme.dark': 'Sea Night', 'theme.light': 'Sea & Sand', 'theme.midnight': 'Midnight Blue',
     'theme.emerald': 'Dark Emerald', 'theme.gold': 'Gold & Black', 'theme.graphite': 'Comfortable Grey',
     'theme.toDark': 'Switch to Dark Mode', 'theme.toLight': 'Switch to Light Mode',
 
@@ -8615,8 +8786,16 @@ document.getElementById('reconnectAutoSaveBtn').addEventListener('click', reconn
 loadTradesFromStorage();
 initAccounts();
 loadNotesFromStorage();
-const savedTheme = loadThemeFromStorage();
-applyTheme(savedTheme || 'dark', true);
+let savedTheme = loadThemeFromStorage();
+// v96: the "Sea & Sand" design is the default. Anyone still on the old
+// default (dark navy) moves to it once; a theme picked on purpose stays.
+try{
+  if(localStorage.getItem('mrmahmood_design_v96') !== '1'){
+    if(!savedTheme || savedTheme === 'dark'){ savedTheme = 'light'; saveThemeToStorage('light'); }
+    localStorage.setItem('mrmahmood_design_v96', '1');
+  }
+}catch(e){}
+applyTheme(savedTheme || 'light', true);
 renderAccountSwitcher();
 renderAccountsSettingsList();
 // Apply the saved OMR currency mode and sessions-widget visibility here,
@@ -10134,7 +10313,141 @@ if(typeof switchLanguage === 'function'){
   switchLanguage = function(){ const out = _sl.apply(this, arguments); try{ renderFunded(); }catch(e){} return out; };
 }
 window.renderFunded = renderFunded;
-window.__fd = { compute: fdCompute, decisions: fdDecisions, answer: fdAnswer, resolve: fdResolve, rules: () => fdRules, setRules: r => { fdRules = r; } };
+window.__fd = { openTab: k => { fdTab = k; }, compute: fdCompute, decisions: fdDecisions, answer: fdAnswer, resolve: fdResolve, rules: () => fdRules, setRules: r => { fdRules = r; } };
+})();
+
+</script>
+<script>
+/* =====================================================================
+   v96 "Sea & Sand" dashboard top: greeting, this month's hero with the
+   equity curve, today's status (risk left, next lot) and a shortcut to
+   the assistant. Built from the active account's real trades; renders
+   after every renderDashboard().
+   ===================================================================== */
+(function(){
+const L = (ar, en) => currentLang === 'en' ? en : ar;
+const money = (v, sign) => '\u2066' + (sign && v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('en-US') + '\u2069';
+const dk = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+
+function ensureMounts(){
+  const dash = document.getElementById('view-dashboard');
+  if(!dash || document.getElementById('seaTop')) return;
+  const top = document.createElement('div');
+  top.id = 'seaTop';
+  top.innerHTML = `<div class="sea-greet" id="seaGreet"></div><div class="sea-top"><div id="seaHero"></div><div><div id="seaToday"></div><div id="seaAskWrap"></div></div></div>`;
+  const anchor = document.getElementById('dashEmpty');
+  dash.insertBefore(top, anchor);
+  // recent trades + calendar come straight after the top block
+  const bottom = dash.querySelector('.bottom-grid');
+  const stats = dash.querySelector('.stats-grid');
+  if(bottom && stats) dash.insertBefore(bottom, stats);
+}
+
+function curve(vals, w, h){
+  if(vals.length < 2) vals = [vals[0] || 0, vals[0] || 0];
+  const min = Math.min(...vals), max = Math.max(...vals), pad = 4;
+  return vals.map((v, i) => [(i/(vals.length-1))*w, h - pad - ((v-min)/((max-min)||1))*(h-2*pad)]);
+}
+
+function renderSeaTop(){
+  ensureMounts();
+  const acc = getActiveAccount(); if(!acc) return;
+  const list = (acc.trades || []).filter(t => t && t.date).map(t => ({ date: t.date, pl: parseFloat(t.pl) || 0 })).sort((a,b) => a.date < b.date ? -1 : 1);
+  const now = new Date(), today = dk(now);
+  const mKey = today.slice(0, 7);
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1), pKey = dk(prev).slice(0, 7);
+  const month = list.filter(t => t.date.startsWith(mKey));
+  const monthNet = month.reduce((s,t) => s + t.pl, 0);
+  const prevNet = list.filter(t => t.date.startsWith(pKey)).reduce((s,t) => s + t.pl, 0);
+  const wins = month.filter(t => t.pl > 0).length;
+  const decided = month.filter(t => t.pl !== 0).length;
+  const total = list.reduce((s,t) => s + t.pl, 0);
+  const capital = (Number(acc.balance) || 0) + total;
+  const monthName = (currentLang === 'ar' ? MONTH_NAMES_AR : MONTH_NAMES_EN)[now.getMonth()];
+
+  const hour = now.getHours();
+  const greet = hour < 12 ? L('صباح الخير','Good morning') : L('مساء الخير','Good evening');
+  const dateStr = new Intl.DateTimeFormat(currentLang === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', { weekday:'long', day:'numeric', month:'long' }).format(now);
+  document.getElementById('seaGreet').innerHTML = `<div><h2>${greet}${L('، محمود',', Mahmood')}</h2><small>${escHtml(dateStr)} · ${escHtml(acc.name)}</small></div><div class="sea-avatar" aria-hidden="true">${L('م','M')}</div>`;
+
+  // equity: running balance over the last 60 trades
+  let run = Number(acc.balance) || 0; const eq = [run];
+  list.forEach(t => { run += t.pl; eq.push(run); });
+  const pts = curve(eq.slice(-61), 400, 92);
+  const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const delta = monthNet - prevNet;
+  document.getElementById('seaHero').innerHTML = `<div class="sea-hero">
+    <div class="sea-hero-k"><span>${L('صافي ','Net ')}${escHtml(monthName)}</span><span><span class="sea-num">${month.length}</span> ${L('صفقة','trades')}${decided ? ` · <span class="sea-num">${Math.round(wins/decided*100)}%</span>` : ''}</span></div>
+    <div class="sea-hero-v">${money(monthNet, true)}</div>
+    <div class="sea-hero-s">${L('رأس المال ','Capital ')}<span class="sea-num">${money(capital)}</span>${prevNet || monthNet ? ` · ${delta >= 0 ? L('أفضل من الشهر الماضي بـ ','up on last month by ') : L('أقل من الشهر الماضي بـ ','down on last month by ')}<span class="sea-num">${money(Math.abs(delta))}</span>` : ''}</div>
+    <svg viewBox="0 0 400 92" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="seaGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <polygon fill="url(#seaGr)" points="0,92 ${line} 400,92"/><polyline fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${line}"/></svg>
+  </div>`;
+
+  // today's status
+  const todayPL = list.filter(t => t.date === today).reduce((s,t) => s + t.pl, 0);
+  const todayN = list.filter(t => t.date === today).length;
+  let html = '';
+  const ring = (ratio, label) => { const r = 31, C = 2*Math.PI*r, f = Math.max(0, Math.min(1, ratio));
+    const col = f <= .25 ? 'var(--red)' : f <= .5 ? '#E8A53A' : 'var(--teal)';
+    return `<div class="sea-ring"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--card-2)" stroke-width="8"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${label}</b></div>`; };
+  const fd = acc.funded && acc.funded.rules && window.__fd ? window.__fd.compute(acc) : null;
+  if(fd){
+    const r = fd.dailyRoom / fd.dailyAmt;
+    const lots = (function(){ const pv = PAIRS['EUR/USD'] || 10; return Math.floor(fd.safeRisk / (50 * pv) * 100) / 100; })();
+    const canTrade = !fd.breached && fd.dailyRoom >= fd.riskAmt;
+    html = `<div class="sea-status">${ring(r, Math.max(0, Math.round(r*100)) + '%')}
+      <p>${todayPL < 0 ? L('خسرت ','You are down ') + `<b class="loss">${money(Math.abs(todayPL))}</b>` + L(' اليوم، ',' today, ') : todayPL > 0 ? L('ربحت ','You are up ') + `<b>${money(todayPL)}</b>` + L(' اليوم، ',' today, ') : ''}${L('وبقي لك ','and have ')}<b>${money(Math.max(0, fd.dailyRoom))}</b>${L(' قبل حد ',' before ')}${escHtml(acc.funded.rules.firmName)}${L(' اليومي.',' daily limit.')}${canTrade ? '' : L(' لا تفتح صفقات جديدة اليوم.',' No new trades today.')}</p></div>
+      ${canTrade ? `<div class="sea-lot"><div><span>${L('صفقتك القادمة · EUR/USD · وقف 50','Next trade · EUR/USD · SL 50')}</span><strong>${lots.toFixed(2)} ${L('لوت','lots')}</strong></div><span class="sea-tag">${money(fd.safeRisk)} · ${(fd.safeRisk/fd.size*100).toFixed(2).replace(/\.?0+$/,'')}%</span></div>` : ''}
+      <button class="btn-ghost sea-cta" type="button" data-sea-go="funded">${L('افتح متابعة التحدي','Open challenge tracker')}</button>`;
+  } else if(acc.riskLimit && acc.riskLimit.enabled){
+    const limit = (Number(acc.balance) || 0) * (Number(acc.riskLimit.dailyPct) || 5) / 100;
+    const room = limit + Math.min(0, todayPL);
+    const r = limit ? room / limit : 1;
+    html = `<div class="sea-status">${ring(r, Math.max(0, Math.round(r*100)) + '%')}
+      <p>${todayN ? L('صفقات اليوم: ','Trades today: ') + `<b>${todayN}</b>` + L('، والنتيجة ',', result ') + `<b class="${todayPL<0?'loss':''}">${money(todayPL, true)}</b>. ` : L('لا صفقات اليوم بعد. ','No trades yet today. ')}${L('المتبقي من حدك اليومي ','Daily limit left ')}<b>${money(Math.max(0, room))}</b>${L(' من ',' of ')}<b>${money(limit)}</b>.</p></div>
+      <button class="btn-ghost sea-cta" type="button" data-sea-go="calculator">${L('احسب حجم صفقتك القادمة','Size your next trade')}</button>`;
+  } else {
+    html = `<div class="sea-status"><p>${todayN ? L('صفقات اليوم: ','Trades today: ') + `<b>${todayN}</b>` + L('، والنتيجة ',', result ') + `<b class="${todayPL<0?'loss':''}">${money(todayPL, true)}</b>.` : L('لا صفقات اليوم بعد.','No trades yet today.')} ${L('حدّد حداً يومياً للخسارة ليتابعه التطبيق لك.','Set a daily loss limit and the app will watch it for you.')}</p></div>
+      <button class="btn-ghost sea-cta" type="button" data-sea-go="settings">${L('تحديد حد الخسارة','Set a loss limit')}</button>`;
+  }
+  document.getElementById('seaToday').innerHTML = `<section class="panel sea-today"><div class="sea-today-head"><b>${L('حالتك اليوم','Today')}</b><span>${L('يتجدد منتصف الليل','Resets at midnight')}</span></div>${html}</section>`;
+  document.getElementById('seaAskWrap').innerHTML = `<button class="sea-ask" type="button" data-sea-go="ask"><i>؟</i>${L('اسأل المساعد: هل أدخل صفقة الآن؟','Ask the assistant: should I trade now?')}</button>`;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sea-go]'); if(!b) return;
+  const where = b.dataset.seaGo;
+  if(where === 'ask'){ if(window.__fd && window.__fd.openTab) window.__fd.openTab('ask'); document.querySelector('.menu-item[data-view="funded"]').click(); }
+  else if(where === 'funded'){ if(window.__fd && window.__fd.openTab) window.__fd.openTab('home'); document.querySelector('.menu-item[data-view="funded"]').click(); }
+  else { const m = document.querySelector(`.menu-item[data-view="${where}"]`); if(m) m.click(); }
+  window.scrollTo({ top: 0 });
+});
+
+
+// phones: a compact list instead of the four-column table
+if(typeof renderRecentTrades === 'function'){
+  const _rr = renderRecentTrades;
+  renderRecentTrades = function(){
+    const out = _rr.apply(this, arguments);
+    try{
+      const wrap = document.getElementById('recentTradesWrap');
+      const recent = [...trades].sort((a,b)=> new Date(b.date)-new Date(a.date)).slice(0,6);
+      if(wrap && recent.length){
+        const box = document.createElement('div'); box.className = 'sea-recent';
+        box.innerHTML = recent.map(t => { const up = (parseFloat(t.pl)||0) >= 0; const pairShort = String(t.pair||'').split(' ')[0];
+          return `<div class="sea-rrow"><span class="sea-rtag ${up?'up':'down'}">${escHtml(pairShort.replace('/','').slice(0,3))}</span><div><b>${escHtml(pairShort)}</b><small>${escHtml(t.direction||'')} · <span class="sea-num">${escHtml(t.date)}</span></small></div><span class="sea-rpl ${up?'up':'down'}">${fmtMoney(t.pl)}</span></div>`; }).join('');
+        wrap.appendChild(box);
+      }
+    }catch(err){ console.warn(err); }
+    return out;
+  };
+}
+
+const _rd = renderDashboard;
+renderDashboard = function(){ const out = _rd.apply(this, arguments); try{ renderSeaTop(); }catch(err){ console.warn('sea top', err); } return out; };
+try{ renderSeaTop(); }catch(err){ console.warn(err); }
+window.renderSeaTop = renderSeaTop;
 })();
 
 </script>
