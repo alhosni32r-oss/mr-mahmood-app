@@ -2077,6 +2077,30 @@
   #view-journal .panel:has(#openPositionsEmpty[style*="block"]) .panel-title{ margin:0 !important; }
   #view-journal .panel:has(#openPositionsEmpty[style*="block"]) #openPositionsEmpty{ display:none !important; }
   #journalCards .jcard-meta span:first-child{ display:none; }
+
+  /* ---- round 2: dashboard rest + analytics ---- */
+  #view-dashboard .panel, #view-analytics .panel{ background:none !important; border:0 !important; border-top:1px solid var(--border) !important; border-radius:0 !important; padding:16px 2px !important; }
+  #view-dashboard .sea-today.panel{ border-top:0 !important; }
+  #view-dashboard .panel-title, #view-analytics .panel-title{ font-size:13px !important; font-weight:500 !important; color:var(--muted); }
+  #view-dashboard .stat-icon, #view-dashboard .stat-top svg{ display:none !important; }
+  #view-dashboard .stats-grid{ border-top:1px solid var(--border); gap:0 !important; }
+  #view-dashboard .stats-grid .stat-card{ background:none !important; border:0 !important; border-radius:0 !important; padding:14px 2px !important; border-bottom:1px solid var(--border) !important; }
+  #view-dashboard .stats-grid .stat-card:nth-child(odd){ padding-inline-end:12px !important; }
+  #view-dashboard .stats-grid .stat-card:nth-child(even){ padding-inline-start:12px !important; border-inline-start:1px solid var(--border) !important; }
+  #view-dashboard .stat-label{ color:var(--muted); font-size:12.5px !important; }
+  #view-dashboard .stat-deltas{ opacity:.9; }
+  .an-period{ display:flex; gap:4px; background:var(--card-2); border-radius:12px; padding:4px; margin:4px 0 14px; }
+  .an-period button{ flex:1; min-height:40px; border:0; border-radius:9px; background:transparent; color:var(--muted); font:inherit; font-size:13.5px; cursor:pointer; }
+  .an-period button[aria-pressed="true"]{ background:var(--card); color:var(--text); font-weight:600; box-shadow:0 0 0 1px var(--border); }
+  #view-analytics .an-kpis{ display:grid; grid-template-columns:1fr 1fr; gap:0; border-top:1px solid var(--border); margin:0 0 6px; }
+  #view-analytics .an-kpi{ background:none !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; padding:14px 2px !important; box-shadow:none !important; }
+  #view-analytics .an-kpi:nth-child(even){ border-inline-start:1px solid var(--border) !important; padding-inline-start:12px !important; }
+  #view-analytics .an-kpi-hint{ display:none; }
+  #view-analytics .an-insights{ border-inline-start:0 !important; border-top:0 !important; padding-top:4px !important; }
+  #view-analytics .an-insights-list{ counter-reset:f; }
+  #view-analytics .an-insights-list li{ counter-increment:f; position:relative; padding-inline-start:30px; font-size:15px; }
+  #view-analytics .an-insights-list li::before{ content:counter(f); position:absolute; inset-inline-start:0; top:2px; width:22px; height:22px; border-radius:50%; background:var(--card-2); color:var(--muted); font-family:var(--num); font-size:12px; display:flex; align-items:center; justify-content:center; }
+  #view-analytics .topbar p{ display:none; }
 </style>
 </head>
 <body>
@@ -2506,6 +2530,12 @@
   <section class="view" id="view-analytics">
     <div class="topbar">
       <div><h1 data-i18n="an.title">التحليلات</h1><p data-i18n="an.subtitle">اعرف أين تربح وأين تخسر: حسب الاستراتيجية والحالة النفسية والوقت</p></div>
+    </div>
+    <div class="an-period" id="anPeriod" role="group" aria-label="الفترة">
+      <button type="button" data-p="week" aria-pressed="false">أسبوع</button>
+      <button type="button" data-p="month" aria-pressed="false">شهر</button>
+      <button type="button" data-p="quarter" aria-pressed="false">٣ أشهر</button>
+      <button type="button" data-p="all" aria-pressed="true">الكل</button>
     </div>
     <div class="an-empty" id="anEmpty" data-i18n="an.empty">لا توجد صفقات بعد. سجّل أول صفقة لتظهر تحليلاتك.</div>
     <div id="anBody">
@@ -7265,8 +7295,14 @@ function anRowsHTML(groups, emptyMsg){
     </div>`;
   }).join('');
 }
+let anPeriodSel = 'all';
+function anFilterPeriod(all){
+  const days = {week:7, month:30, quarter:90}[anPeriodSel]; if(!days) return all;
+  const c = new Date(); c.setDate(c.getDate()-days); const cs = c.toISOString().slice(0,10);
+  return all.filter(t=> t.date >= cs);
+}
 function renderAnalytics(){
-  const list = trades || [];
+  const list = anFilterPeriod(trades || []);
   const empty = list.length === 0;
   document.getElementById('anEmpty').classList.toggle('show', empty);
   document.getElementById('anBody').style.display = empty ? 'none' : '';
@@ -10952,5 +10988,24 @@ try{ decorateJournal(); }catch(e){}
 })();
 </script>
 
+<script>
+(function(){
+const grp = document.getElementById('anPeriod'); if(!grp) return;
+function paint(){ grp.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === anPeriodSel ? 'true' : 'false')); }
+grp.addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if(!b) return; anPeriodSel = b.dataset.p; paint(); renderAnalytics(); });
+if(currentLang === 'en'){ const en = {week:'Week', month:'Month', quarter:'3 months', all:'All'}; grp.querySelectorAll('button').forEach(b => b.textContent = en[b.dataset.p]); }
+/* markets chart: one ink ramp instead of a rainbow — colour stays for profit/loss */
+const _rm = renderMarketsChart;
+renderMarketsChart = function(){
+  try{
+    const c = getComputedStyle(document.documentElement).getPropertyValue('--text').trim().replace('#','');
+    if(/^[0-9a-f]{6}$/i.test(c)){ const r = parseInt(c.slice(0,2),16), g = parseInt(c.slice(2,4),16), b = parseInt(c.slice(4,6),16);
+      MARKET_COLORS.forEach((_, i, a) => { a[i] = `rgba(${r},${g},${b},${Math.max(.18, 1 - i*.14).toFixed(2)})`; }); }
+  }catch(e){}
+  return _rm.apply(this, arguments);
+};
+try{ renderMarketsChart(); }catch(e){}
+})();
+</script>
 </body>
 </html>
