@@ -10887,5 +10887,92 @@ window.seaOpenSearch = open;
   window.addEventListener('resize', fit);
 })();
 </script>
+<script>
+/* v104: live equity-curve chart — sea waves under the line, a traveling light along it, pulsing end dot.
+   Drawn by a Chart.js plugin on top of the existing chart; data, scales and tooltips are untouched. */
+(function(){
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var vis=true, registered=false, probe=document.createElement('canvas').getContext('2d');
+  function rgba(c,a){
+    try{ probe.fillStyle='#000'; probe.fillStyle=c; var n=probe.fillStyle, m;
+      if(n[0]==='#'){ m=[parseInt(n.substr(1,2),16),parseInt(n.substr(3,2),16),parseInt(n.substr(5,2),16)]; return 'rgba('+m[0]+','+m[1]+','+m[2]+','+a+')'; }
+      m=n.match(/[\d.]+/g); if(m) return 'rgba('+m[0]+','+m[1]+','+m[2]+','+a+')';
+    }catch(e){} return 'rgba(15,107,115,'+a+')';
+  }
+  function on(chart){ return chart && chart.canvas && chart.canvas.id==='equityChart' && !window.__sbNoFx; }
+  function baseCol(m){ var c=m.dataset && m.dataset.options && m.dataset.options.borderColor; return (typeof c==='string')?c:'#0f6b73'; }
+  function sample(pts,ca){
+    var out=[], j=0, step=3;
+    for(var x=ca.left; x<=ca.right; x+=step){
+      while(j<pts.length-2 && pts[j+1].x<x) j++;
+      var a=pts[j], b=pts[j+1]||a, f=(b.x===a.x)?0:(x-a.x)/(b.x-a.x); f=Math.max(0,Math.min(1,f));
+      out.push([x,a.y+(b.y-a.y)*f]);
+    }
+    return out;
+  }
+  function layer(ctx,s,ca,col,off,A,k,sp,t,ph,fa,sa){
+    ctx.beginPath();
+    for(var i=0;i<s.length;i++){ var y=Math.min(ca.bottom-1, s[i][1]+off+A*Math.sin(k*s[i][0]+sp*t+ph)); if(i) ctx.lineTo(s[i][0],y); else ctx.moveTo(s[i][0],y); }
+    ctx.lineJoin='round'; ctx.lineWidth=1.3; ctx.strokeStyle=rgba(col,sa); ctx.stroke();
+    ctx.lineTo(s[s.length-1][0],ca.bottom); ctx.lineTo(s[0][0],ca.bottom); ctx.closePath(); ctx.fillStyle=rgba(col,fa); ctx.fill();
+  }
+  var plugin={
+    id:'sbLive',
+    beforeDatasetsDraw:function(chart){
+      if(!on(chart)||!vis) return;
+      var m=chart.getDatasetMeta(0), pts=m.data; if(!pts||pts.length<2) return;
+      var ca=chart.chartArea, ctx=chart.ctx, t=performance.now()/1000, col=baseCol(m), s=sample(pts,ca);
+      ctx.save(); ctx.beginPath(); ctx.rect(ca.left,ca.top,ca.right-ca.left,ca.bottom-ca.top); ctx.clip();
+      layer(ctx,s,ca,col,9,3.5,0.07,1.4,t,0,0.14,0.45);
+      layer(ctx,s,ca,col,21,4,0.1,-1.05,t,1.7,0.10,0.3);
+      ctx.restore();
+    },
+    afterDatasetsDraw:function(chart){
+      if(!on(chart)||!vis) return;
+      var m=chart.getDatasetMeta(0), pts=m.data; if(!pts||pts.length<2) return;
+      var ca=chart.chartArea, ctx=chart.ctx, t=performance.now()/1000, col=baseCol(m);
+      var P=5.2, p=(t%P)/P;
+      if(p<0.72){
+        var q=p/0.72, e=q<0.5?2*q*q:1-Math.pow(-2*q+2,2)/2, bx=ca.left-110+e*((ca.right-ca.left)+220);
+        var path=new Path2D(); path.moveTo(pts[0].x,pts[0].y);
+        for(var i=1;i<pts.length;i++){ var a=pts[i-1], b=pts[i];
+          if(isFinite(a.cp2x)&&isFinite(b.cp1x)) path.bezierCurveTo(a.cp2x,a.cp2y,b.cp1x,b.cp1y,b.x,b.y); else path.lineTo(b.x,b.y); }
+        ctx.save(); ctx.beginPath(); ctx.rect(ca.left,ca.top,ca.right-ca.left,ca.bottom-ca.top); ctx.clip();
+        var g=ctx.createLinearGradient(bx-110,0,bx+110,0); g.addColorStop(0,rgba(col,0)); g.addColorStop(0.5,rgba(col,1)); g.addColorStop(1,rgba(col,0));
+        ctx.lineJoin='round'; ctx.lineCap='round'; ctx.strokeStyle=g; ctx.globalAlpha=0.32; ctx.lineWidth=12; ctx.stroke(path); ctx.globalAlpha=1; ctx.lineWidth=5; ctx.stroke(path);
+        ctx.restore();
+      }
+      var L=pts[pts.length-1], ph=(t%2)/2, card=(getComputedStyle(document.documentElement).getPropertyValue('--card')||'#fff').trim()||'#fff';
+      ctx.save();
+      ctx.beginPath(); ctx.arc(L.x,L.y,5+ph*13,0,6.2832); ctx.fillStyle=rgba(col,0.4*(1-ph)); ctx.fill();
+      ctx.beginPath(); ctx.arc(L.x,L.y,7,0,6.2832); ctx.fillStyle=card; ctx.fill();
+      ctx.beginPath(); ctx.arc(L.x,L.y,4.6,0,6.2832); ctx.fillStyle=col; ctx.fill();
+      ctx.restore();
+    }
+  };
+  function reg(){
+    if(registered) return;
+    if(typeof Chart==='undefined'||!Chart.register){ setTimeout(reg,300); return; }
+    registered=true; Chart.register(plugin);
+    var orig=Chart.prototype.toBase64Image;
+    Chart.prototype.toBase64Image=function(){
+      if(this.canvas && this.canvas.id==='equityChart'){ window.__sbNoFx=true; try{ this.draw(); }catch(_){} var r; try{ r=orig.apply(this,arguments); } finally { window.__sbNoFx=false; try{ this.draw(); }catch(_){} } return r; }
+      return orig.apply(this,arguments);
+    };
+    try{ if(typeof renderDashboard==='function') renderDashboard(); }catch(e){}
+  }
+  var last=0;
+  function tick(now){
+    requestAnimationFrame(tick);
+    if(!vis||document.hidden||now-last<33) return; last=now;
+    try{ var c=(typeof charts!=='undefined')&&charts.equity; if(c&&c.canvas&&c.canvas.isConnected&&c.chartArea) c.draw(); }catch(e){}
+  }
+  window.addEventListener('load',function(){
+    reg();
+    try{ var cv=document.getElementById('equityChart'); if(cv&&window.IntersectionObserver) new IntersectionObserver(function(es){ vis=es[0].isIntersecting; }).observe(cv); }catch(e){}
+    requestAnimationFrame(tick);
+  });
+})();
+</script>
 </body>
 </html>
