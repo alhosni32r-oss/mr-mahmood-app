@@ -10825,6 +10825,21 @@ window.seaOpenSearch = open;
     tip.style.left = Math.min(Math.max(px, tw/2), w-tw/2)+'px';
     tip.style.top = (pt[1]/92*r.height - (tip.offsetHeight||44) - 14)+'px';
   }
+  function fx(hero,pts){
+    try{
+      var svg=hero.querySelector('svg'); if(!svg) return;
+      var str=pts.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ');
+      if(!svg.querySelector('#slCore')){
+        svg.insertAdjacentHTML('beforeend','<defs><linearGradient id="slBand" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="slMask" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="92"><rect id="slBandR" x="-150" y="0" width="150" height="92" fill="url(#slBand)"/></mask></defs>'
+          +'<polyline id="slHalo" fill="none" stroke="currentColor" stroke-width="9" stroke-opacity=".3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" mask="url(#slMask)" points=""/>'
+          +'<polyline id="slCore" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" mask="url(#slMask)" points=""/>');
+        var band=svg.querySelector('#slBandR');
+        band.animate([{transform:'translateX(0px)',offset:0},{transform:'translateX(560px)',offset:.72},{transform:'translateX(560px)',offset:1}],{duration:5200,iterations:Infinity,easing:'ease-in-out'});
+        var area=document.getElementById('seaHeroArea'); if(area) area.animate([{opacity:1},{opacity:.7},{opacity:1}],{duration:5200,iterations:Infinity,easing:'ease-in-out'});
+      }
+      svg.querySelector('#slHalo').setAttribute('points',str); svg.querySelector('#slCore').setAttribute('points',str);
+    }catch(e){ console.warn('live fx', e); }
+  }
   function run(){
     try{
       var hero = document.querySelector('#seaHero .sea-hero'); if(!hero) return;
@@ -10837,6 +10852,7 @@ window.seaOpenSearch = open;
       var prevSig = last && last.sig; if(prevSig===sig){ if(!ov.classList.contains('scrub')) place(pts[pts.length-1]); return; }
       var first = !last; last = {sig:sig, pts:pts};
       place(pts[pts.length-1]);
+      if(!reduce) fx(hero,pts);
       if(reduce) return;
       var svg = hero.querySelector('svg');
       try{ svg.animate({clipPath:['inset(0 100% 0 0)','inset(0 0 0 0)']},{duration:first?1100:700,easing:'cubic-bezier(.2,.7,.2,1)'}); }catch(_){}
