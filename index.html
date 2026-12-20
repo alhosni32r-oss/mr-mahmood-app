@@ -2102,6 +2102,37 @@
   #view-analytics .an-insights-list li{ counter-increment:f; position:relative; padding-inline-start:30px; font-size:15px; }
   #view-analytics .an-insights-list li::before{ content:counter(f); position:absolute; inset-inline-start:0; top:2px; width:22px; height:22px; border-radius:50%; background:var(--card-2); color:var(--muted); font-family:var(--num); font-size:12px; display:flex; align-items:center; justify-content:center; }
   #view-analytics .topbar p{ display:none; }
+
+  /* ---- v98 merge: Coinbase white + blue actions, Revolut centred figure + round actions ---- */
+  html[data-theme="light"]{
+    --bg:#FFFFFF; --bg-2:#FFFFFF; --card:#FFFFFF; --card-2:#F2F4F7; --header-bg:#FFFFFF;
+    --border:#E4E7EC; --text:#0A0B0D; --muted:#5B616E; --muted-2:#5F6672;
+    --purple:#0052FF; --purple-soft:#0052FF; --purple-tint:#E8F0FF; --on-accent:#FFFFFF; --coral:#0052FF;
+    --green:#0A7A44; --green-ink:#0A7A44; --red:#C42F3A; --red-ink:#C42F3A; --hero-ink:#0A0B0D;
+  }
+  html[data-theme="dark"]{
+    --bg:#0A0B0D; --bg-2:#0A0B0D; --card:#141519; --card-2:#1E2026; --header-bg:#141519;
+    --border:#272A31; --purple:#2F6BFF; --purple-soft:#2F6BFF; --purple-tint:#16233F; --on-accent:#FFFFFF; --coral:#2F6BFF;
+  }
+  .tab-add{ background:var(--purple) !important; color:#fff !important; }
+  .menu-item.active, .tab.active, .tab.active svg{ color:var(--purple) !important; }
+  html[data-theme="dark"] .menu-item.active, html[data-theme="dark"] .tab.active, html[data-theme="dark"] .tab.active svg{ color:#7FA6FF !important; }
+  .menu-item.active{ background:var(--purple-tint) !important; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible{ outline:2px solid var(--purple) !important; }
+  .an-period button[aria-pressed="true"]{ background:var(--purple-tint); color:var(--purple); box-shadow:none; }
+  html[data-theme="dark"] .an-period button[aria-pressed="true"]{ color:#7FA6FF; }
+  .ldg-links button{ color:var(--purple); border-color:transparent; background:var(--purple-tint); }
+  html[data-theme="dark"] .ldg-links button{ color:#7FA6FF; }
+  #seaHero .sea-hero{ text-align:center; }
+  #seaHero .sea-hero-k{ justify-content:center; gap:14px; }
+  #seaHero .sea-hero-v{ text-align:center !important; font-size:52px; }
+  #seaHero .sea-hero-s{ text-align:center; }
+  .rv-actions{ display:flex; justify-content:center; gap:22px; margin:6px 0 18px; }
+  .rv-actions button{ display:flex; flex-direction:column; align-items:center; gap:6px; border:0; background:none; color:var(--text); font:inherit; font-size:12.5px; cursor:pointer; min-width:64px; min-height:44px; }
+  .rv-actions i{ width:52px; height:52px; border-radius:50%; background:var(--purple-tint); color:var(--purple); display:flex; align-items:center; justify-content:center; }
+  html[data-theme="dark"] .rv-actions i{ color:#7FA6FF; }
+  .rv-actions button.primary i{ background:var(--purple); color:#fff; }
+  .rv-actions svg{ width:22px; height:22px; }
 </style>
 </head>
 <body>
@@ -11006,6 +11037,35 @@ renderMarketsChart = function(){
   return _rm.apply(this, arguments);
 };
 try{ renderMarketsChart(); }catch(e){}
+})();
+</script>
+<script>
+(function(){
+const ic = {
+  add:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  log:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+  an:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20V8"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>'
+};
+function mount(){
+  const hero = document.getElementById('seaHero'); if(!hero || document.getElementById('rvActions')) return;
+  const L2 = (a,e) => (typeof currentLang !== 'undefined' && currentLang === 'en') ? e : a;
+  const d = document.createElement('div'); d.className = 'rv-actions'; d.id = 'rvActions';
+  d.innerHTML = `<button type="button" class="primary" data-go="add"><i>${ic.add}</i>${L2('صفقة','Trade')}</button>
+    <button type="button" data-go="journal"><i>${ic.log}</i>${L2('السجل','Journal')}</button>
+    <button type="button" data-go="analytics"><i>${ic.an}</i>${L2('تحليلات','Insights')}</button>
+    <button type="button" data-go="more"><i>${ic.more}</i>${L2('المزيد','More')}</button>`;
+  hero.after(d);
+  d.addEventListener('click', e => {
+    const b = e.target.closest('button[data-go]'); if(!b) return;
+    const g = b.dataset.go;
+    const t = g === 'add' ? document.getElementById('tabAdd') : document.querySelector('.tab[data-tab="'+g+'"]');
+    if(t) t.click();
+  });
+}
+const _r = window.renderSeaTop;
+window.renderSeaTop = function(){ const r = _r && _r.apply(this, arguments); try{ mount(); }catch(e){} return r; };
+try{ mount(); }catch(e){}
 })();
 </script>
 </body>
