@@ -1983,6 +1983,100 @@
     #addAccountBtn{ display:none !important; } /* still in Settings → Accounts */
     .account-switcher{ min-width:120px; }
   }
+
+  /* =====================================================================
+     v97 "Ledger" — neutral ink surfaces; colour carries data only.
+     Buttons take the text colour. Tokens measured for WCAG AA (≥4.5:1).
+     ===================================================================== */
+  html[data-theme="dark"]{
+    --bg:#0B0C0E; --bg-2:#0B0C0E; --card:#131417; --card-2:#1B1D21; --header-bg:#131417;
+    --border:#26292E; --text:#F2F3F5; --muted:#9AA0A9; --muted-2:#7A808A;
+    --purple:#F2F3F5; --purple-soft:#F2F3F5; --purple-tint:#1B1D21; --on-accent:#0B0C0E;
+    --green:#3DD68C; --green-ink:#3DD68C; --red:#FF6B6B; --red-ink:#FF6B6B; --teal:#9AA0A9; --teal-ink:#9AA0A9; --pink:#F2B84B;
+    --coral:#F2F3F5; --warn:#F2B84B;
+    --hero-a:transparent; --hero-b:transparent; --hero-ink:#F2F3F5;
+    --shadow:none;
+  }
+  html[data-theme="light"]{
+    --bg:#F7F6F3; --bg-2:#F7F6F3; --card:#FFFFFF; --card-2:#EFEDE8; --header-bg:#FFFFFF;
+    --border:#E2DFD8; --text:#16171A; --muted:#5C616A; --muted-2:#666C75;
+    --purple:#16171A; --purple-soft:#16171A; --purple-tint:#EFEDE8; --on-accent:#FFFFFF;
+    --green:#0A7A44; --green-ink:#0A7A44; --red:#C42F3A; --red-ink:#C42F3A; --teal:#5C616A; --teal-ink:#5C616A; --pink:#8F6200;
+    --coral:#16171A; --warn:#8F6200;
+    --hero-a:transparent; --hero-b:transparent; --hero-ink:#16171A;
+    --shadow:none;
+  }
+  html[data-theme="dark"] .panel, html[data-theme="light"] .panel,
+  html[data-theme="dark"] .stat-card, html[data-theme="light"] .stat-card{ box-shadow:none !important; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible{ outline:2px solid var(--text) !important; }
+  .menu-item.active{ background:var(--card-2) !important; color:var(--text) !important; }
+  .tab.active, .tab.active svg{ color:var(--text) !important; }
+  .tab-add{ background:var(--text) !important; color:var(--bg) !important; box-shadow:none !important; }
+  .risk-limit-fill{ background:var(--green); }
+
+  /* hero: no gradient card — a figure on the page */
+  .sea-hero{ background:none !important; box-shadow:none !important; border-radius:0 !important; padding:6px 2px 0 !important; color:var(--text) !important; }
+  .sea-hero-v{ font-size:46px; letter-spacing:-.01em; }
+  .sea-hero.pos .sea-hero-v{ color:var(--green-ink); }
+  .sea-hero.neg .sea-hero-v{ color:var(--red-ink); }
+  .sea-hero svg{ width:100% !important; margin:10px 0 0 !important; color:var(--green); }
+  .sea-hero.neg svg{ color:var(--red); }
+  .sea-hero-k, .sea-hero-s{ color:var(--muted); opacity:1 !important; }
+
+  /* today block: budget + ledger rows, no card chrome */
+  #seaToday .sea-today{ background:none !important; border:0 !important; box-shadow:none !important; padding:0 2px !important; }
+  .ldg-sec{ font-size:13px; color:var(--muted); font-weight:500; margin:18px 0 8px; display:flex; justify-content:space-between; align-items:baseline; }
+  .ldg-sec b{ color:var(--text); font-family:var(--num); font-weight:600; unicode-bidi:isolate; direction:ltr; }
+  .ldg-budget{ padding:14px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .ldg-budget p{ margin:0 0 10px; font-size:15px; line-height:1.7; }
+  .ldg-budget p b{ font-family:var(--num); }
+  .ldg-units{ display:flex; gap:6px; }
+  .ldg-units i{ flex:1; height:8px; border-radius:4px; background:var(--green); }
+  .ldg-units i.used{ background:var(--red); }
+  .ldg-units i.gone{ background:var(--card-2); }
+  .ldg-units.warn i:not(.used):not(.gone){ background:var(--warn); }
+  .ldg-note{ font-size:12.5px; color:var(--muted); margin-top:8px; }
+  .ldg-row{ display:flex; align-items:center; gap:12px; min-height:56px; border-bottom:1px solid var(--border); }
+  .ldg-row .p{ flex:1; min-width:0; }
+  .ldg-row .p b{ display:block; font-family:var(--num); font-weight:600; font-size:15px; }
+  .ldg-row .p small{ color:var(--muted); font-size:12.5px; }
+  .ldg-row .v{ font-family:var(--num); font-weight:600; font-size:16px; unicode-bidi:isolate; direction:ltr; }
+  .ldg-row .v.up{ color:var(--green-ink); } .ldg-row .v.down{ color:var(--red-ink); }
+  .ldg-empty{ padding:14px 0; color:var(--muted); font-size:14px; }
+  .ldg-insight{ margin-top:14px; padding:12px 14px; background:var(--card-2); border-radius:12px; font-size:14px; line-height:1.7; }
+  .ldg-links{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .ldg-links button{ min-height:44px; padding:8px 14px; border-radius:12px; border:1px solid var(--border); background:transparent; color:var(--text); font:inherit; font-size:13.5px; cursor:pointer; }
+  .sea-ask{ display:none; }
+  .sea-greet h2{ font-size:18px; }
+  .sea-avatar{ background:var(--card-2) !important; color:var(--text) !important; }
+  .sea-rtag.up{ color:var(--green-ink); } .sea-rtag.down{ color:var(--red-ink); }
+
+  /* journal: day groups, single-line rows, details on tap */
+  .ldg-day{ display:flex; justify-content:space-between; align-items:baseline; padding:18px 2px 8px; border-bottom:1px solid var(--border); }
+  .ldg-day b{ font-size:15px; font-weight:600; }
+  .ldg-day small{ color:var(--muted); font-size:12.5px; margin-inline-start:8px; }
+  .ldg-day .net{ font-family:var(--num); font-weight:600; font-size:15px; unicode-bidi:isolate; direction:ltr; }
+  .ldg-day .net.up{ color:var(--green-ink); } .ldg-day .net.down{ color:var(--red-ink); }
+  #journalCards .jcard{ background:none !important; border:0 !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; padding:10px 2px !important; box-shadow:none !important; cursor:pointer; }
+  #journalCards .jcard-top{ min-height:44px; }
+  #journalCards .jcard-meta{ margin:0 !important; font-size:12.5px; }
+  #journalCards .jcard:not(.open) .jcard-comment,
+  #journalCards .jcard:not(.open) .tag-chips,
+  #journalCards .jcard:not(.open) .jcard-thumbs,
+  #journalCards .jcard:not(.open) .jcard-actions{ display:none; }
+  #journalCards .jcard.open{ background:var(--card) !important; border-radius:12px !important; padding:10px 12px !important; }
+  .jcard-det{ display:none; grid-template-columns:repeat(3,1fr); gap:8px; padding:10px 0; font-size:12.5px; color:var(--muted); }
+  .jcard-det b{ display:block; color:var(--text); font-family:var(--num); font-size:14px; }
+  #journalCards .jcard.open .jcard-det{ display:grid; }
+  .badge.win{ color:var(--green-ink); } .badge.loss{ color:var(--red-ink); }
+
+  /* journal: open positions collapse to one line when there are none */
+  #view-journal .panel:has(#openPositionsEmpty[style*="block"]){ padding:12px 16px !important; margin-bottom:8px !important; }
+  #view-journal .panel:has(#openPositionsEmpty[style*="block"]) .settings-sub,
+  #view-journal .panel:has(#openPositionsEmpty[style*="block"]) #openPositionsWrap{ display:none; }
+  #view-journal .panel:has(#openPositionsEmpty[style*="block"]) .panel-title{ margin:0 !important; }
+  #view-journal .panel:has(#openPositionsEmpty[style*="block"]) #openPositionsEmpty{ display:none !important; }
+  #journalCards .jcard-meta span:first-child{ display:none; }
 </style>
 </head>
 <body>
@@ -3662,7 +3756,7 @@ const TRANSLATIONS = {
     'an.insWorstStrategy': 'استراتيجية «{name}» تخسرك: صافي {net} من {count}.',
     'an.insCostlyEmotion': 'حالة «{name}» كلّفتك {net} في {count}.',
     'an.insBestEmotion': 'عندما تكون «{name}» تربح: صافي {net} في {count}.',
-    'an.insBestDay': 'أفضل يوم لك هو {day} ({net})، وأسوأ يوم هو {worst} ({wnet}).',
+    'an.insBestDay': 'أفضل يوم لك هو {day} ({net})، وأضعف أيامك {worst} ({wnet}).',
     'an.insExpectancyPos': 'كل صفقة تربحك في المتوسط {v}.', 'an.insExpectancyNeg': 'كل صفقة تخسرك في المتوسط {v}.',
     'an.empty': 'لا توجد صفقات بعد. سجّل أول صفقة لتظهر تحليلاتك.',
     'tags.strategy': 'الاستراتيجية (اختياري)', 'tags.strategyPh': 'مثال: كسر الدعم، ارتداد فيبوناتشي', 'tags.emotions': 'الحالة النفسية (اختياري)',
@@ -3970,7 +4064,7 @@ const TRANSLATIONS = {
     'an.insWorstStrategy': '“{name}” is losing you money: net {net} from {count}.',
     'an.insCostlyEmotion': 'Trading while “{name}” cost you {net} over {count}.',
     'an.insBestEmotion': 'When you are “{name}” you win: net {net} over {count}.',
-    'an.insBestDay': 'Your best day is {day} ({net}); your worst is {worst} ({wnet}).',
+    'an.insBestDay': 'Your best day is {day} ({net}); your weakest is {worst} ({wnet}).',
     'an.insExpectancyPos': 'Each trade makes you {v} on average.', 'an.insExpectancyNeg': 'Each trade loses you {v} on average.',
     'an.empty': 'No trades yet. Log your first trade to see your analytics.',
     'tags.strategy': 'Strategy (optional)', 'tags.strategyPh': 'e.g. Support break, Fibonacci bounce', 'tags.emotions': 'Mindset (optional)',
@@ -10746,5 +10840,117 @@ window.seaOpenSearch = open;
 })();
 
 </script>
+<script>
+/* v97 "Ledger" — dashboard budget + today rows, journal day groups.
+   Wraps existing render functions; nothing is removed or recreated. */
+(function(){
+const L = (ar, en) => currentLang === 'en' ? en : ar;
+const money = (v, sign) => '\u2066' + (sign && v > 0 ? '+' : v < 0 ? '\u2212' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('en-US') + '\u2069';
+const dk = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+
+function renderLedgerHome(){
+  const acc = getActiveAccount(); if(!acc) return;
+  const list = (acc.trades || []).filter(t => t && t.date);
+  const now = new Date(), today = dk(now), mKey = today.slice(0,7);
+  const monthNet = list.filter(t => t.date.startsWith(mKey)).reduce((s,t) => s + (parseFloat(t.pl)||0), 0);
+  const hero = document.querySelector('#seaHero .sea-hero');
+  if(hero){ hero.classList.toggle('pos', monthNet > 0); hero.classList.toggle('neg', monthNet < 0); }
+
+  const isFunded = !!(acc.funded && acc.funded.rules && window.__fd);
+  const host = document.getElementById('seaToday'); if(!host || isFunded) return; // funded accounts keep their own challenge block
+  const todays = list.filter(t => t.date === today).sort((a,b) => (b.entryTimestamp||0) - (a.entryTimestamp||0));
+  const todayPL = todays.reduce((s,t) => s + (parseFloat(t.pl)||0), 0);
+  let budget = '';
+  const enabled = typeof riskLimitEnabled !== 'undefined' && riskLimitEnabled;
+  if(enabled){
+    const base = parseFloat(document.getElementById('calcBalance')?.value) || Number(acc.balance) || 0;
+    const limit = base * (Number(riskLimitDailyPct) || 5) / 100;
+    const lossToday = Math.max(0, -todayPL);
+    const room = Math.max(0, limit - lossToday);
+    const losses = list.filter(t => (parseFloat(t.pl)||0) < 0).map(t => Math.abs(parseFloat(t.pl)));
+    const avgLoss = losses.length >= 3 ? losses.reduce((a,b)=>a+b,0)/losses.length : 0;
+    let units = '';
+    if(avgLoss > 0 && limit > 0){
+      const total = Math.max(1, Math.min(8, Math.round(limit/avgLoss)));
+      const used = Math.min(total, Math.round(lossToday/avgLoss));
+      const left = total - used;
+      units = `<div class="ldg-units ${left <= 1 ? 'warn' : ''}" role="img" aria-label="${left} / ${total}">${Array.from({length:total},(_,i)=>`<i class="${i < used ? 'used' : ''}"></i>`).join('')}</div>
+        <div class="ldg-note">${L(`تقريباً ${left} من ${total} خسائر بمتوسط خسائرك السابقة`, `About ${left} of ${total} losses at your average past loss`)}</div>`;
+    }
+    const headline = room <= 0
+      ? L('بلغتَ حد الخسارة اليومي. توقف اليوم.', 'You hit your daily loss limit. Stop for today.')
+      : L(`بقي لك <b>${money(room)}</b> من حد اليوم <b>${money(limit)}</b>`, `You have <b>${money(room)}</b> left of today's <b>${money(limit)}</b> limit`);
+    budget = `<div class="ldg-budget"><p>${headline}</p>${units}</div>`;
+  } else {
+    budget = `<div class="ldg-budget"><p>${L('لم تحدد حد خسارة يومياً بعد.', 'No daily loss limit set yet.')}</p><button class="btn-ghost" type="button" data-sea-go="settings" style="min-height:44px">${L('تحديد حد الخسارة','Set a loss limit')}</button></div>`;
+  }
+  const rows = todays.length ? todays.map(t => {
+    const pl = parseFloat(t.pl)||0, up = pl >= 0;
+    const tm = t.entryTimestamp ? new Date(t.entryTimestamp).toTimeString().slice(0,5) : '';
+    const pair = String(t.pair||'').split(' ')[0];
+    return `<div class="ldg-row"><div class="p"><b>${escHtml(pair)}</b><small>${escHtml(t.direction||'')}${tm ? ' · ' + tm : ''}</small></div><span class="v ${up?'up':'down'}">${money(pl, true)}</span></div>`;
+  }).join('') : `<div class="ldg-empty">${L('لا صفقات اليوم.', 'No trades today.')}</div>`;
+
+  // one data-derived observation (needs enough data to mean something)
+  let insight = '';
+  const losers = list.filter(t => (parseFloat(t.pl)||0) < 0 && t.entryTimestamp);
+  if(losers.length >= 8){
+    const byH = {}; losers.forEach(t => { const h = new Date(t.entryTimestamp).getHours(); byH[h] = (byH[h]||0) + 1; });
+    const [h, n] = Object.entries(byH).sort((a,b) => b[1]-a[1])[0];
+    insight = `<div class="ldg-insight">${L(`أكثر خسائرك عند الساعة ${String(h).padStart(2,'0')}:00 (${n} من ${losers.length} خسارة مسجّلة بوقت).`, `Most of your losses start at ${String(h).padStart(2,'0')}:00 (${n} of ${losers.length} timed losses).`)}</div>`;
+  }
+  host.innerHTML = `<section class="panel sea-today">
+    <div class="ldg-sec"><span>${L('ميزانية الخسارة اليوم','Today\u2019s loss budget')}</span></div>${budget}
+    <div class="ldg-sec"><span>${L('اليوم','Today')}</span><b>${todays.length ? money(todayPL, true) : ''}</b></div>${rows}${insight}
+    <div class="ldg-links"><button type="button" data-sea-go="ask">${L('اسأل المساعد: هل أدخل صفقة الآن؟','Ask the assistant: should I trade now?')}</button></div>
+  </section>`;
+}
+
+if(typeof window.renderSeaTop === 'function'){
+  const _s = window.renderSeaTop;
+  window.renderSeaTop = function(){ const o = _s.apply(this, arguments); try{ renderLedgerHome(); }catch(e){ console.warn('ledger home', e); } return o; };
+}
+const _rd = renderDashboard;
+renderDashboard = function(){ const o = _rd.apply(this, arguments); try{ renderLedgerHome(); }catch(e){ console.warn('ledger home', e); } return o; };
+try{ renderLedgerHome(); }catch(e){}
+
+/* journal: day groups with day net; row details on tap */
+function decorateJournal(){
+  const wrap = document.getElementById('journalCards'); if(!wrap) return;
+  const list = getFilteredTrades(); const cards = [...wrap.querySelectorAll(':scope > .jcard')];
+  if(cards.length !== list.length) return;
+  const byDay = {}; list.forEach(t => { byDay[t.date] = byDay[t.date] || []; byDay[t.date].push(t); });
+  let last = null;
+  cards.forEach((c, i) => {
+    const t = list[i];
+    if(!c.querySelector('.jcard-det')){
+      const det = document.createElement('div'); det.className = 'jcard-det';
+      det.innerHTML = `<span>${L('اللوت','Lot')}<b>${(+t.lot||0).toFixed(2)}</b></span><span>SL<b>${t.sl||'\u2014'}</b></span><span>TP<b>${t.tp||'\u2014'}</b></span>`;
+      c.querySelector('.jcard-meta')?.after(det);
+    }
+    c.setAttribute('role','button'); c.setAttribute('tabindex','0'); c.setAttribute('aria-expanded', c.classList.contains('open') ? 'true' : 'false');
+    if(t.date !== last){
+      last = t.date; const day = byDay[t.date]; const net = day.reduce((s,x) => s + (parseFloat(x.pl)||0), 0);
+      const h = document.createElement('div'); h.className = 'ldg-day';
+      const dstr = new Intl.DateTimeFormat(currentLang === 'en' ? 'en-GB' : 'ar-OM-u-nu-latn', { weekday:'long', day:'numeric', month:'long' }).format(new Date(t.date + 'T00:00:00'));
+      h.innerHTML = `<span><b>${escHtml(dstr)}</b><small>${day.length} ${L('صفقة','trades')}</small></span><span class="net ${net>=0?'up':'down'}">${money(net, true)}</span>`;
+      c.before(h);
+    }
+  });
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('#journalCards .jcard'); if(!c) return;
+  if(e.target.closest('button, img, a, .extra-images-badge')) return;
+  const on = c.classList.toggle('open'); c.setAttribute('aria-expanded', on ? 'true' : 'false');
+});
+document.addEventListener('keydown', e => {
+  if((e.key === 'Enter' || e.key === ' ') && e.target.matches('#journalCards .jcard')){ e.preventDefault(); e.target.click(); }
+});
+const _rj = renderJournal;
+renderJournal = function(){ const o = _rj.apply(this, arguments); try{ decorateJournal(); }catch(e){ console.warn('ledger journal', e); } return o; };
+try{ decorateJournal(); }catch(e){}
+})();
+</script>
+
 </body>
 </html>
