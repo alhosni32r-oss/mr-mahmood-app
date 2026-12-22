@@ -53,13 +53,15 @@
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
   import {
     getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp,
-    collection, getDocs, writeBatch, deleteDoc
+    collection, getDocs, writeBatch, deleteDoc,
+    initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
   window.__fsModular = {
     initializeApp,
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail,
     getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp,
     collection, getDocs, writeBatch, deleteDoc,
+    initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   };
 </script>
 <style>
@@ -9485,9 +9487,17 @@ async function reconcileAfterReconnect(){
   await pushToCloud();
   startCloudSync(cloudUser.uid);
 }
-window.addEventListener('online', reconcileAfterReconnect);
+let __lastReconnectAt = 0, __reconnectTimer = null;
+window.addEventListener('online', ()=>{
+  clearTimeout(__reconnectTimer);
+  __reconnectTimer = setTimeout(()=>{
+    if(Date.now() - __lastReconnectAt < 5*60*1000) return; // at most once per 5 minutes
+    __lastReconnectAt = Date.now();
+    reconcileAfterReconnect();
+  }, 4000);
+});
 document.addEventListener('visibilitychange', ()=>{
-  if(document.visibilityState === 'visible' && cloudUser && cloudDb) pushToCloud({auto:true});
+  if(document.visibilityState === 'visible' && cloudUser && cloudDb && serverCacheReady()) pushToCloud({auto:true});
 });
 
 if(cloudSyncConfigured){
@@ -9514,7 +9524,19 @@ if(cloudSyncConfigured){
       // This project's Firestore database was created with a custom
       // database ID ("me-central1", matching its region) instead of the
       // default "(default)" ID, so it must be targeted explicitly.
-      cloudDb = window.__fsModular.getFirestore(modularApp, 'me-central1');
+      // Persistent on-device cache: a cold start serves the data from the
+      // device and the server only sends what CHANGED, instead of re-reading
+      // every trade on every open (that is what exhausted the free daily read
+      // quota). Falls back to the plain instance if persistence is unavailable.
+      try{
+        const fm = window.__fsModular;
+        cloudDb = fm.initializeFirestore(modularApp, {
+          localCache: fm.persistentLocalCache({ tabManager: fm.persistentMultipleTabManager() })
+        }, 'me-central1');
+      }catch(persistErr){
+        console.warn('Persistent Firestore cache unavailable, using default:', persistErr);
+        cloudDb = window.__fsModular.getFirestore(modularApp, 'me-central1');
+      }
 
       window.__fsModular.onAuthStateChanged(cloudAuth, (user)=>{
         cloudUser = user;
@@ -11496,6 +11518,101 @@ window.seaOpenSearch = open;
   var last=0;
   (function loop(n){ requestAnimationFrame(loop); if(reduce||document.hidden||n-last<33||!vis) return; last=n; try{ var c=charts.markets; if(c&&c.canvas&&c.canvas.isConnected&&c.chartArea&&Object.keys(openPairs()).length) c.draw(); }catch(e){} })(0);
   setInterval(function(){ var cv=document.getElementById('marketsChart'); if(!cv) return; var r=cv.getBoundingClientRect(); vis=r.bottom>0&&r.top<innerHeight; },300);
+})();
+</script>
+<script>
+/* ===== Sync safety net =====
+   Problem proven in the field: localStorage (~5MB) fills up with trade
+   screenshots, setItem() throws, and the device is left with its LAST
+   SUCCESSFUL save (stale) while the real data only lives in memory / cloud.
+   This block mirrors the full state into IndexedDB (hundreds of MB), shows the
+   true save status, and restores the newest copy on start. It wraps — never
+   replaces — the original functions. */
+(function(){
+  var DBN='mrmahmood_mirror_v1', ST='state', KEY='accounts', MARK='mrmahmood_ls_savedAt_v1';
+  var edits=0, lsLastOk=null, lastLs=null, lastIdb=null, idbErr=null, quota=false;
+  var dbp=null;
+  function open(){
+    if(dbp) return dbp;
+    dbp=new Promise(function(res,rej){
+      try{ var r=indexedDB.open(DBN,1); r.onupgradeneeded=function(){ r.result.createObjectStore(ST); };
+        r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); }
+    });
+    return dbp;
+  }
+  function put(v){ return open().then(function(db){ return new Promise(function(res,rej){
+    var tx=db.transaction(ST,'readwrite'); tx.objectStore(ST).put(v,KEY);
+    tx.oncomplete=function(){ res(true); }; tx.onerror=tx.onabort=function(){ rej(tx.error); }; }); }); }
+  function get(){ return open().then(function(db){ return new Promise(function(res,rej){
+    var rq=db.transaction(ST,'readonly').objectStore(ST).get(KEY);
+    rq.onsuccess=function(){ res(rq.result); }; rq.onerror=function(){ rej(rq.error); }; }); }); }
+
+  var origSave=window.saveAccountsToStorage;
+  if(typeof origSave!=='function') return;
+  var lastToast=0;
+  window.saveAccountsToStorage=function(){
+    edits++;
+    var now=Date.now(), str, lsOk=true;
+    try{ str=JSON.stringify({accounts:accounts,activeAccountId:activeAccountId}); }catch(e){ return origSave(); }
+    if(storageAvailable){
+      try{ localStorage.setItem(ACCOUNTS_STORAGE_KEY,str); localStorage.setItem(MARK,String(now)); lastLs=now; lsLastOk=true; }
+      catch(e){ lsOk=false; lsLastOk=false; }
+    }
+    if(!ready){ pending=true; return true; }       // never overwrite the mirror before we decided which copy is newer
+    mirror(now,str,lsOk);
+    return true;
+  };
+  var ready=false, pending=false;
+  function mirror(now,str,lsOk){
+    put({savedAt:now,json:str}).then(function(){ lastIdb=now; idbErr=null; })
+      .catch(function(e){ idbErr=String(e&&e.name||e); if(!lsOk && Date.now()-lastToast>15000){ lastToast=Date.now(); try{ showToast(t('journal.storageFull')); }catch(_){} } });
+  }
+  function finish(){
+    ready=true;
+    if(pending){ pending=false; try{ var n=Date.now(); mirror(n,JSON.stringify({accounts:accounts,activeAccountId:activeAccountId}),true); }catch(e){} }
+  }
+
+  function adopt(){
+    get().then(function(rec){
+      if(!rec||!rec.json) return;
+      var mark=parseInt(localStorage.getItem(MARK)||'0',10)||0;
+      if(rec.savedAt<=mark) return;                    // localStorage is as fresh
+      var st=JSON.parse(rec.json);
+      if(!st||!Array.isArray(st.accounts)||!st.accounts.length) return;
+      applyMergedStateLocally(st.accounts, notes, st.activeAccountId||activeAccountId);
+      ready=true;
+      setTimeout(function(){ try{ if(typeof cloudUser!=='undefined'&&cloudUser&&cloudDb&&serverCacheReady()) pushToCloud({auto:true}); }catch(e){} },4000);
+    }).catch(function(){}).then(finish);
+  }
+  (function wait(n){ if(typeof applyMergedStateLocally==='function'&&typeof renderDashboard==='function') adopt(); else if(n<100) setTimeout(function(){ wait(n+1); },100); })(0);
+
+  // remember when the cloud refuses us because of the daily quota
+  var ow=console.warn;
+  console.warn=function(){ try{ var a=[].slice.call(arguments).map(function(x){ return (x&&x.code)||String(x); }).join(' ');
+    if(/resource-exhausted|quota/i.test(a)) quota=true; }catch(e){} return ow.apply(console,arguments); };
+
+  // Diagnostics panel (Settings)
+  function fmt(ts){ return ts? new Date(ts).toLocaleString('ar',{hour12:false}) : '—'; }
+  function lsKB(){ var n=0; try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); n+=k.length+(localStorage.getItem(k)||'').length; } }catch(e){} return Math.round(n/1024); }
+  function build(){
+    var sec=document.getElementById('recoverSection'); if(!sec||document.getElementById('sbDiag')) return;
+    var d=document.createElement('div'); d.className='panel settings-section'; d.id='sbDiag';
+    d.innerHTML='<h3><span>حالة الحفظ والمزامنة</span></h3><div class="settings-sub">تشخيص بسيط يوضح أين حُفظت بياناتك فعلاً.</div><div id="sbDiagBody" style="font-size:13px;line-height:2"></div>';
+    sec.parentNode.insertBefore(d,sec);
+  }
+  function paint(){
+    build(); var b=document.getElementById('sbDiagBody'); if(!b) return;
+    var cu=(typeof cloudUser!=='undefined')?cloudUser:null; var cloud = !cu ? 'غير مسجّل الدخول' : quota ? 'متوقفة: انتهت حصة القراءة اليومية في فايربيس' : (serverCacheReady()? 'متصلة ومحدّثة' : 'قيد الاتصال…');
+    var ls = lsLastOk===true? 'ناجح' : (lsLastOk===false? 'فاشل (ممتلئ) — النسخة الاحتياطية الداخلية تحفظ بياناتك' : '—');
+    b.innerHTML=
+      '<div>السحابة: <b>'+cloud+'</b></div>'+
+      '<div>الإنترنت: <b>'+(navigator.onLine?'متصل':'غير متصل')+'</b></div>'+
+      '<div>حجم التخزين المحلي المستخدم: <b>'+lsKB()+' ك.ب</b> (الحد التقريبي 5000)</div>'+
+      '<div>آخر حفظ في التخزين المحلي: <b>'+fmt(lastLs||parseInt(localStorage.getItem(MARK)||'0',10))+'</b> — '+ls+'</div>'+
+      '<div>آخر حفظ في النسخة الاحتياطية الداخلية: <b>'+fmt(lastIdb)+'</b>'+(idbErr?' — خطأ: '+idbErr:'')+'</div>';
+  }
+  setInterval(paint,2000); setTimeout(paint,800);
+  window.__sbMirror={get:get,paint:paint};
 })();
 </script>
 </body>
