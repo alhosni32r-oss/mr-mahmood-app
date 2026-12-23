@@ -9391,13 +9391,29 @@ function mergeListForListener(localList, serverList){
     // elsewhere (an item the cloud had before and no longer has)
     const serverIds = new Set((serverList || []).map(x=> x && x.id));
     const fresh = Date.now() - LISTENER_MERGE_GRACE_MS;
+    try{ const sm=new Map((serverList||[]).filter(x=>x&&x.id).map(x=>[x.id,x])); if((localList||[]).some(x=>x&&x.id&&sm.has(x.id)&&(x.updatedAt||0)>(sm.get(x.id).updatedAt||0))) window.__repushSoon&&window.__repushSoon(); }catch(e){}
     return mergeItemsById(localList, serverList).filter(x=> serverIds.has(x.id) || !knownServerIds.has(x.id) || (x.updatedAt || 0) > fresh);
   }
   const serverIds = new Set((serverList || []).map(x=> x && x.id));
   const out = (serverList || []).slice();
   (localList || []).forEach(x=>{ if(x && x.id && !serverIds.has(x.id) && !knownServerIds.has(x.id)) out.push(x); });
+  // conflict policy (LWW by updatedAt): a local item strictly newer than the server copy
+  // (e.g. a late-arriving older write from another device overwrote it) is kept and re-pushed
+  try{
+    const lmap = new Map((localList || []).filter(x=>x&&x.id).map(x=>[x.id,x]));
+    let keep = false;
+    for(let i=0;i<out.length;i++){
+      const sv=out[i], lc=sv && lmap.get(sv.id);
+      if(lc && (lc.updatedAt||0) > (sv.updatedAt||0)){ out[i]=lc; keep=true; }
+    }
+    if(keep) window.__repushSoon && window.__repushSoon();
+  }catch(e){}
   return out;
 }
+window.__repushSoon = function(){
+  if(window.__repushT) return;
+  window.__repushT = setTimeout(function(){ window.__repushT=null; try{ if(typeof pushToCloud==='function') pushToCloud(); }catch(e){} }, 1500);
+};
 function mergeItemsByIdForListener(localList, serverList){
   return mergeListForListener(localList, serverList);
 }
