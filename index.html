@@ -9282,6 +9282,7 @@ async function writeMergedStateToCloud(mergedAccounts, mergedNotes, newActiveAcc
   if(writeCount > 0) await batch.commit();
 }
 
+let cloudPushDirty = false; // true after a push failed: something local may not be in the cloud yet
 async function pushToCloud(opts){
   if(!cloudSyncConfigured){
     console.warn('pushToCloud skipped: cloud sync not configured');
@@ -9312,8 +9313,10 @@ async function pushToCloud(opts){
     applyMergedStateLocally(mergedAccounts, mergedNotes, intendedActiveAccountId);
     await writeMergedStateToCloud(accounts, notes, activeAccountId, serverState);
     rememberServerIds({accounts, notes});
+    cloudPushDirty = false;
   }catch(e){
     console.warn('Cloud push failed:', e);
+    cloudPushDirty = true;
     showToast(t('cloud.pushFailed'));
   }
 }
@@ -9514,13 +9517,22 @@ let __lastReconnectAt = 0, __reconnectTimer = null;
 window.addEventListener('online', ()=>{
   clearTimeout(__reconnectTimer);
   __reconnectTimer = setTimeout(()=>{
-    if(Date.now() - __lastReconnectAt < 5*60*1000) return; // at most once per 5 minutes
-    __lastReconnectAt = Date.now();
-    reconcileAfterReconnect();
+    if(!cloudUser || !cloudDb) return;
+    if(Date.now() - __lastReconnectAt >= 5*60*1000){   // restart listeners at most once per 5 minutes
+      __lastReconnectAt = Date.now();
+      reconcileAfterReconnect();
+    } else if(serverCacheReady()){                      // otherwise just flush anything pending (uses no reads)
+      pushToCloud({auto:true});
+    }
   }, 4000);
 });
 document.addEventListener('visibilitychange', ()=>{
-  if(document.visibilityState === 'visible' && cloudUser && cloudDb && serverCacheReady()) pushToCloud({auto:true});
+  if(document.visibilityState === 'visible' && cloudUser && cloudDb && serverCacheReady()){
+    try{
+      const ss = serverStateFromCache(serverCache);
+      if(cloudPushDirty || (ss && hasUnsyncedItems(accounts, notes, ss))) pushToCloud({auto:true});
+    }catch(e){}
+  }
 });
 
 if(cloudSyncConfigured){
@@ -11654,21 +11666,87 @@ window.seaOpenSearch = open;
     if(fm.__sbPatched) return; fm.__sbPatched=true;
     var g=fm.getDocs; fm.getDocs=function(){ return g.apply(this,arguments).then(function(sn){ S.getDocs++; S.getDocsDocs+=sn.size; save(); return sn; }); };
     var o=fm.onSnapshot; fm.onSnapshot=function(ref,cb,err){ S.listeners++; save();
-      return o.call(this,ref,function(sn){ try{ S.rtDocs += (typeof sn.docChanges==='function') ? sn.docChanges().length : 1; save(); }catch(e){} return cb(sn); },err); };
+      return o.call(this,ref,function(sn){ backoff=60000; try{ S.rtDocs += (typeof sn.docChanges==='function') ? sn.docChanges().length : 1; save(); }catch(e){} return cb(sn); },
+        function(e){ onListenerError(e); if(err) err(e); }); };
     var wb=fm.writeBatch; fm.writeBatch=function(){ var b=wb.apply(this,arguments), set=b.set.bind(b), com=b.commit.bind(b), n=0;
       b.set=function(){ n++; return set.apply(null,arguments); };
       b.commit=function(){ return com().then(function(r){ S.writeDocs+=n; S.commits++; save(); return r; }); }; return b; };
   }
   patch();
-  var op=window.pushToCloud; if(typeof op==='function') window.pushToCloud=function(){ S.pushes++; save(); return op.apply(this,arguments); };
+  // One push at a time: calls that arrive while one is running are merged into a single re-run
+  var op=window.pushToCloud, inflight=null, again=null;
+  if(typeof op==='function') window.pushToCloud=function(o){
+    if(inflight){ S.coalesced=(S.coalesced||0)+1; if(!(o&&o.auto)){ again={}; try{ lastLocalEditAt=Date.now(); }catch(e){} } else if(!again){ again={auto:true}; } return inflight; }
+    S.pushes++; save();
+    inflight=Promise.resolve(op.apply(this,arguments)).then(function(){},function(){}).then(function(){
+      inflight=null; if(again){ var o2=again; again=null; window.pushToCloud(o2.auto?{auto:true}:undefined); } });
+    return inflight;
+  };
+  var sc=window.startCloudSync; if(typeof sc==='function') window.startCloudSync=function(){ S.restarts=(S.restarts||0)+1; save(); return sc.apply(this,arguments); };
+  var am=window.applyMergedStateLocally; if(typeof am==='function') window.applyMergedStateLocally=function(){ S.applies=(S.applies||0)+1; return am.apply(this,arguments); };
+  // a listener that ended with an error (quota, network) is retried with exponential backoff, never in a tight loop
+  var backoff=60000, rt=null;
+  function onListenerError(e){
+    var code=(e&&e.code)||''; if(/permission-denied|unauthenticated/.test(code)) return;
+    clearTimeout(rt);
+    rt=setTimeout(function(){ try{ if(cloudUser&&cloudDb&&!serverCacheReady()) startCloudSync(cloudUser.uid); }catch(x){} }, backoff);
+    backoff=Math.min(backoff*2, 30*60*1000);
+  }
   // add the counters to the diagnostics panel
   setInterval(function(){
     var b=document.getElementById('sbDiagBody'); if(!b) return; var id='sbStatsRow'; var r=document.getElementById(id);
     if(!r){ r=document.createElement('div'); r.id=id; b.appendChild(r); }
     r.innerHTML='<div style="margin-top:6px;border-top:1px solid var(--border,#ddd);padding-top:6px">عدّادات هذا الجهاز اليوم (من التطبيق، وليست أرقام فايربيس):</div>'
       +'<div>قراءات المستمعات: <b>'+S.rtDocs+'</b> · قراءات يدوية: <b>'+S.getDocs+'</b> ('+S.getDocsDocs+' مستند) · مستمعات بدأت: <b>'+S.listeners+'</b></div>'
-      +'<div>كتابات: <b>'+S.writeDocs+'</b> مستند في <b>'+S.commits+'</b> دفعة · محاولات رفع: <b>'+S.pushes+'</b></div>';
+      +'<div>كتابات: <b>'+S.writeDocs+'</b> مستند في <b>'+S.commits+'</b> دفعة · عمليات رفع: <b>'+S.pushes+'</b> (دُمج منها: '+(S.coalesced||0)+') · إعادة اشتراك: <b>'+(S.restarts||0)+'</b></div>';
   },2000);
+})();
+</script>
+<script>
+/* ===== Delete safety =====
+   A deleted item must never come back. Before this, a trade deleted within ~8s of
+   being added/edited was restored by the merge (grace period for fresh local edits),
+   and a delete made while offline was lost. Every delete is now recorded, filtered
+   out of every merge, and re-sent until the cloud confirms it. */
+(function(){
+  var KEY='mrmahmood_pending_deletes_v1', P=[], REM={}, TOMB={};
+  try{ P=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){}
+  var cutoff=Date.now()-30*86400000; P=P.filter(function(x){ return x&&x.id&&x.at>cutoff; });
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} }
+  function has(id){ if(REM[id]) return true; if(TOMB[id]){ if(Date.now()-TOMB[id]<600000) return true; delete TOMB[id]; } for(var i=0;i<P.length;i++) if(P[i].id===id) return true; return false; }
+  function drop(id){ P=P.filter(function(x){ return x.id!==id; }); save(); }
+  window.__pendingDeletes=function(){ return P.slice(); };
+  var odf=window.deleteFromCloud;
+  if(typeof odf==='function') window.deleteFromCloud=function(kind,id){ if(!has(id)){ P.push({kind:kind,id:id,at:Date.now()}); save(); } return odf.apply(this,arguments); };
+  var wm=window.writeMergedStateToCloud;
+  if(typeof wm==='function') window.writeMergedStateToCloud=function(accs,nts,act,ss){
+    var f=function(l){ return (l||[]).filter(function(x){ return !(x&&has(x.id)); }); };
+    accs=(accs||[]).map(function(a){ return Object.assign({},a,{trades:f(a.trades),openPositions:f(a.openPositions)}); });
+    return wm.call(this,accs,f(nts),act,ss);
+  };
+  var mi=window.mergeItemsById; if(typeof mi==='function') window.mergeItemsById=function(a,b){ return mi(a,b).filter(function(x){ return !has(x.id); }); };
+  var ml=window.mergeListForListener; if(typeof ml==='function') window.mergeListForListener=function(a,b){ return ml(a,b).filter(function(x){ return !has(x.id); }); };
+  function patch(){
+    var fm=window.__fsModular; if(!fm){ setTimeout(patch,100); return; }
+    if(fm.__delPatched) return; fm.__delPatched=true;
+    var os=fm.onSnapshot;
+    if(typeof os==='function') fm.onSnapshot=function(q,a1,a2,a3){
+      function wrap(cb){ return function(snap){ try{ snap.docChanges().forEach(function(c){ if(!c.doc||!c.doc.id) return; if(c.type==='removed'&&!(c.doc.metadata&&c.doc.metadata.hasPendingWrites)) REM[c.doc.id]=Date.now(); else if(c.type==='added'||c.type==='modified') delete REM[c.doc.id]; }); }catch(e){} return cb.apply(this,arguments); }; }
+      var args=[].slice.call(arguments);
+      for(var i=1;i<args.length;i++){ if(typeof args[i]==='function'){ args[i]=wrap(args[i]); break; } if(args[i]&&typeof args[i].next==='function'){ args[i]=Object.assign({},args[i],{next:wrap(args[i].next.bind(args[i]))}); break; } }
+      return os.apply(this,args);
+    };
+    var dd=fm.deleteDoc; if(typeof dd!=='function') return;
+    fm.deleteDoc=function(ref){ return dd.apply(this,arguments).then(function(r){ try{ if(ref&&ref.id){ drop(ref.id); TOMB[ref.id]=Date.now(); } }catch(e){} return r; }); };
+  }
+  patch();
+  var last=0;
+  setInterval(function(){
+    if(!P.length||Date.now()-last<20000) return;
+    try{ if(!(cloudUser&&cloudDb&&serverCacheReady()&&navigator.onLine)) return; }catch(e){ return; }
+    last=Date.now();
+    var fm=window.__fsModular; P.slice().forEach(function(x){ try{ fm.deleteDoc(fm.doc(cloudDb,'users',cloudUser.uid,x.kind,x.id)).catch(function(){}); }catch(e){} });
+  },3000);
 })();
 </script>
 </body>
