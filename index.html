@@ -54,7 +54,8 @@
   import {
     getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp,
     collection, getDocs, writeBatch, deleteDoc,
-    initializeFirestore, persistentLocalCache, persistentMultipleTabManager
+    initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+    query, where, Timestamp, getCountFromServer
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
   window.__fsModular = {
     initializeApp,
@@ -62,6 +63,7 @@
     getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp,
     collection, getDocs, writeBatch, deleteDoc,
     initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+    query, where, Timestamp, getCountFromServer,
   };
 </script>
 <style>
@@ -9307,8 +9309,15 @@ async function pushToCloud(opts){
     const intendedActiveAccountId = activeAccountId;
 
     const serverState = await fetchServerState();
-    const mergedAccounts = serverState ? mergeAccounts(intendedAccounts, serverState.accounts) : intendedAccounts;
-    const mergedNotes = serverState ? mergeItemsById(intendedNotes, serverState.notes) : intendedNotes;
+    let mergedAccounts = serverState ? mergeAccounts(intendedAccounts, serverState.accounts) : intendedAccounts;
+    let mergedNotes = serverState ? mergeItemsById(intendedNotes, serverState.notes) : intendedNotes;
+    // The user may have edited while we were waiting for the server state (slow
+    // start, offline, bad network). Applying the older snapshot as-is would
+    // silently drop those newer edits, so fold the current local state back in.
+    if(JSON.stringify(accounts) !== JSON.stringify(intendedAccounts) || JSON.stringify(notes) !== JSON.stringify(intendedNotes)){
+      mergedAccounts = mergeAccounts(JSON.parse(JSON.stringify(accounts)), mergedAccounts);
+      mergedNotes = mergeItemsById(JSON.parse(JSON.stringify(notes)), mergedNotes);
+    }
 
     applyMergedStateLocally(mergedAccounts, mergedNotes, intendedActiveAccountId);
     await writeMergedStateToCloud(accounts, notes, activeAccountId, serverState);
@@ -11715,6 +11724,7 @@ window.seaOpenSearch = open;
   function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} }
   function has(id){ if(REM[id]) return true; if(TOMB[id]){ if(Date.now()-TOMB[id]<600000) return true; delete TOMB[id]; } for(var i=0;i<P.length;i++) if(P[i].id===id) return true; return false; }
   function drop(id){ P=P.filter(function(x){ return x.id!==id; }); save(); }
+  window.__noteRemoved=function(id){ REM[id]=Date.now(); };
   window.__pendingDeletes=function(){ return P.slice(); };
   var odf=window.deleteFromCloud;
   if(typeof odf==='function') window.deleteFromCloud=function(kind,id){ if(!has(id)){ P.push({kind:kind,id:id,at:Date.now()}); save(); } return odf.apply(this,arguments); };
@@ -11737,7 +11747,7 @@ window.seaOpenSearch = open;
       return os.apply(this,args);
     };
     var dd=fm.deleteDoc; if(typeof dd!=='function') return;
-    fm.deleteDoc=function(ref){ return dd.apply(this,arguments).then(function(r){ try{ if(ref&&ref.id){ drop(ref.id); TOMB[ref.id]=Date.now(); } }catch(e){} return r; }); };
+    fm.deleteDoc=function(ref){ var inc=null; try{ inc=window.__incDelete&&window.__incDelete(ref); }catch(e){} return (inc||dd.apply(this,arguments)).then(function(r){ try{ if(ref&&ref.id){ drop(ref.id); TOMB[ref.id]=Date.now(); } }catch(e){} return r; }); };
   }
   patch();
   var last=0;
@@ -11747,6 +11757,152 @@ window.seaOpenSearch = open;
     last=Date.now();
     var fm=window.__fsModular; P.slice().forEach(function(x){ try{ fm.deleteDoc(fm.doc(cloudDb,'users',cloudUser.uid,x.kind,x.id)).catch(function(){}); }catch(e){} });
   },3000);
+})();
+</script>
+<script>
+/* ===== Incremental sync (phase 2) =====
+   A device that already synced keeps a local mirror of the server data (IndexedDB)
+   plus a checkpoint per collection (server time, never the device clock). On open it
+   asks Firestore only for what changed after the checkpoint (docs carry a server-side
+   `syncedAt`), and for tombstones (deletion records) after the checkpoint. The app still
+   receives a normal full snapshot, so none of the merge logic changes. Anything doubtful
+   (no mirror, checkpoint too old, count mismatch, rules refuse tombstones, errors)
+   falls back to the old full listener. */
+(function(){
+  var KINDS=['trades','positions','notes'], V=2;
+  var OVERLAP=120000, RETAIN=30*864e5, FULL_EVERY=7*864e5, VERIFY_EVERY=6*36e5;
+  var STATS=window.__incStats={mode:{},reads:{},fallbacks:0,verifies:0,lastError:''};
+  var DBN='mrmahmood_sync_v2';
+  function idb(){ return new Promise(function(res,rej){ try{ var r=indexedDB.open(DBN,1); r.onupgradeneeded=function(){ r.result.createObjectStore('kv'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); }
+  function kget(k){ return idb().then(function(d){ return new Promise(function(res,rej){ var q=d.transaction('kv').objectStore('kv').get(k); q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; }); }); }
+  function kset(k,v){ return idb().then(function(d){ return new Promise(function(res,rej){ var t=d.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=function(){ res(); }; t.onerror=function(){ rej(t.error); }; }); }); }
+  function ms(v){ if(v==null) return 0; if(typeof v==='number') return v; if(typeof v.toMillis==='function') return v.toMillis(); if(v.seconds!=null) return v.seconds*1000+Math.floor((v.nanoseconds||0)/1e6); return 0; }
+  function kindOfRef(r){ if(!r) return null; if(r.k&&!r.isDoc&&!r.q) return KINDS.indexOf(r.k)>=0?r.k:null; if(r.type==='collection'&&typeof r.path==='string'){ var m=/^users\/[^\/]+\/(trades|positions|notes)$/.exec(r.path); return m?m[1]:null; } if(r.type==='document'&&typeof r.path==='string'){ var m2=/^users\/[^\/]+\/(trades|positions|notes)\/[^\/]+$/.exec(r.path); return m2?m2[1]:null; } if(r.isDoc&&KINDS.indexOf(r.k)>=0) return r.k; return null; }
+  var S=null, saveT=null, tombBroken=false, autoRestarted=false;
+  function fresh(uid){ return {v:V,uid:uid,mirror:{trades:{},positions:{},notes:{}},ts:{trades:{},positions:{},notes:{}},cp:{trades:0,positions:0,notes:0,tomb:0},full:{trades:false,positions:false,notes:false},fullAt:0,wall:Date.now(),verifiedAt:{trades:0,positions:0,notes:0}}; }
+  function persist(now){ if(!S) return; clearTimeout(saveT); saveT=setTimeout(function(){ S.wall=Date.now(); kset('state:'+S.uid,S).catch(function(e){ STATS.lastError='persist: '+(e&&e.message||e); }); }, now?0:800); }
+  function loadState(uid){ if(S&&S.uid===uid) return Promise.resolve(S); return kget('state:'+uid).then(function(v){ S=(v&&v.v===V&&v.uid===uid)?v:fresh(uid); return S; }).catch(function(){ S=fresh(uid); return S; }); }
+  function strip(d){ if(!d) return d; var o=Object.assign({},d); delete o.syncedAt; return o; }
+  function mkSnap(changes){ var docs=changes.map(function(c){ return c.doc; }); return {size:docs.length,docs:docs,forEach:function(f){ docs.forEach(f); },docChanges:function(){ return changes; },metadata:{fromCache:false,hasPendingWrites:false}}; }
+  function mkChange(type,id,data){ return {type:type,doc:{id:id,exists:function(){return true;},data:function(){ return data; }}}; }
+  function uidNow(){ try{ return cloudUser&&cloudUser.uid; }catch(e){ return null; } }
+
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') persist(true); });
+  window.addEventListener('pagehide',function(){ persist(true); });
+  var shared={tomb:null};
+  function patch(fm){
+    if(!fm||!fm.onSnapshot||!fm.writeBatch||!fm.query||fm.__incPatched) return; fm.__incPatched=true;
+    var osn=fm.onSnapshot, wb=fm.writeBatch, odd=fm.deleteDoc;
+    var TS=function(x){ return (fm.Timestamp&&fm.Timestamp.fromMillis)?fm.Timestamp.fromMillis(x):x; };
+
+    // ---- writes: every trade/position/note carries a server-side syncedAt
+    fm.writeBatch=function(){ var b=wb.apply(this,arguments); var os=b.set; b.set=function(ref,data,opts){ try{ if(kindOfRef(ref)&&data&&typeof data==='object') data=Object.assign({},data,{syncedAt:fm.serverTimestamp()}); }catch(e){} return os.call(b,ref,data,opts); }; return b; };
+    // ---- deletes: remove the doc and leave a tombstone, in one atomic batch
+    window.__incDelete=function(ref){
+      var kind=kindOfRef(ref); var uid=uidNow(); if(!kind||!uid||tombBroken||!fm.writeBatch) return null;
+      var b=fm.writeBatch(cloudDb); b.delete(ref);
+      b.set(fm.doc(cloudDb,'users',uid,'tombstones',kind+'__'+ref.id),{kind:kind,id:ref.id,syncedAt:fm.serverTimestamp()});
+      return b.commit().catch(function(e){
+        if(e&&(e.code==='permission-denied')){ tombBroken=true; STATS.lastError='tombstone denied by rules'; return odd.call(fm,ref); }
+        throw e; });
+    };
+
+    // ---- reads
+    function inner(q,cb,err){ return osn.call(fm,q,cb,err); }
+    function probe(uid){ // server clock without trusting the device clock
+      var r=fm.doc(cloudDb,'users',uid,'meta','clock');
+      return fm.setDoc(r,{t:fm.serverTimestamp()}).then(function(){ return fm.getDoc(r); }).then(function(s){ var t=ms(s.data&&s.data().t); if(!t) throw new Error('no server time'); return t; });
+    }
+    var subs={}; // kind -> {emit}
+    function ensureTomb(uid,onFirst){
+      var sh=shared.tomb; if(sh&&sh.uid===uid){ sh.n++; if(sh.ready) onFirst(); else sh.waiters.push(onFirst); return sh; }
+      sh=shared.tomb={uid:uid,n:1,ready:false,waiters:[onFirst],unsub:null};
+      var q=fm.query(fm.collection(cloudDb,'users',uid,'tombstones'),fm.where('syncedAt','>',TS(Math.max(0,S.cp.tomb-OVERLAP))));
+      sh.unsub=inner(q,function(snap){
+        snap.docChanges().forEach(function(c){ if(c.type==='removed') return; var d=c.doc.data({serverTimestamps:'estimate'}); if(!d||!d.kind||!d.id) return;
+          var t=ms(d.syncedAt); if(!(c.doc.metadata&&c.doc.metadata.hasPendingWrites)&&t>S.cp.tomb) S.cp.tomb=t;
+          STATS.reads.tombstones=(STATS.reads.tombstones||0)+1;
+          if(KINDS.indexOf(d.kind)<0) return; if((S.ts[d.kind][d.id]||0)>t) return; // doc is newer than its tombstone
+          if(S.mirror[d.kind][d.id]){ delete S.mirror[d.kind][d.id]; delete S.ts[d.kind][d.id]; try{ window.__noteRemoved&&window.__noteRemoved(d.id); }catch(e){} if(subs[d.kind]&&subs[d.kind].ready) subs[d.kind].emit([mkChange('removed',d.id,null)]); }
+        });
+        persist(); if(!sh.ready){ sh.ready=true; sh.waiters.splice(0).forEach(function(f){ f(); }); }
+      },function(e){ STATS.lastError='tombstones: '+(e&&e.code||e); if(e&&e.code==='permission-denied') tombBroken=true; sh.error=true; sh.waiters.splice(0).forEach(function(f){ f(true); }); });
+      return sh;
+    }
+    function releaseTomb(){ var sh=shared.tomb; if(!sh) return; sh.n--; if(sh.n<=0){ try{ sh.unsub&&sh.unsub(); }catch(e){} shared.tomb=null; } }
+
+    fm.onSnapshot=function(ref,cb,err){
+      var kind=kindOfRef(ref); if(!kind||ref.isDoc||(ref.type&&ref.type!=='collection')) return osn.apply(fm,arguments);
+      var dead=false, unsubs=[], tombHeld=false, sub={ready:false,emit:null};
+      var uid=uidNow();
+      function emit(changes){ if(dead||!changes.length&&sub.ready) return; try{ cb(mkSnap(changes)); }catch(e){ console.warn('snapshot handler failed',e); } }
+      sub.emit=emit;
+      function fullMode(reason){
+        STATS.mode[kind]='full'+(reason?' ('+reason+')':'');
+        var firstDone=false;
+        function go(base){
+          if(dead) return;
+          var u=inner(ref,function(snap){
+            var out=[];
+            snap.docChanges().forEach(function(c){ var id=c.doc.id, data=c.doc.data({serverTimestamps:'estimate'}), t=ms(data&&data.syncedAt);
+              STATS.reads[kind]=(STATS.reads[kind]||0)+1;
+              if(c.type==='removed'){ delete S.mirror[kind][id]; delete S.ts[kind][id]; } else { S.mirror[kind][id]=strip(data); S.ts[kind][id]=t; if(!(c.doc.metadata&&c.doc.metadata.hasPendingWrites)&&t>S.cp[kind]) S.cp[kind]=t; }
+              out.push(mkChange(c.type,id,strip(data)));
+            });
+            if(!firstDone){ firstDone=true; if(base){ S.cp[kind]=Math.max(S.cp[kind],base); S.full[kind]=true; S.verifiedAt[kind]=Date.now(); if(KINDS.every(function(k){ return S.full[k]; })&&!S.fullAt) S.fullAt=Date.now(); S.cp.tomb=Math.max(S.cp.tomb,base); } }
+            persist(firstDone&&base?true:false); sub.ready=true; cb(mkSnap(out));
+          },function(e){ if(err) err(e); });
+          unsubs.push(u);
+        }
+        S.full[kind]=false; S.cp[kind]=0;
+        // take the server clock BEFORE the full read: everything committed after it is covered by the checkpoint
+        if(tombBroken||!uid) go(0); else probe(uid).then(function(t){ go(t-OVERLAP); },function(e){ STATS.lastError='probe: '+(e&&e.code||e); go(0); });
+      }
+      function incMode(){
+        STATS.mode[kind]='incremental';
+        var firstKind=false, firstTomb=false, gated=false, gate=function(){ if(!(firstKind&&firstTomb)||dead) return;
+          var all=Object.keys(S.mirror[kind]).map(function(id){ return mkChange('added',id,S.mirror[kind][id]); });
+          sub.ready=true; gated=true; cb(mkSnap(all)); verify(); };
+        tombHeld=true; ensureTomb(uid,function(failed){ if(failed){ if(!dead){ dead2(); fullMode('tombstone listener failed'); } return; } firstTomb=true; gate(); });
+        var q=fm.query(ref,fm.where('syncedAt','>',TS(Math.max(0,S.cp[kind]-OVERLAP))));
+        var u=inner(q,function(snap){
+          var out=[];
+          snap.docChanges().forEach(function(c){ var id=c.doc.id, data=c.doc.data({serverTimestamps:'estimate'}), t=ms(data&&data.syncedAt);
+            STATS.reads[kind]=(STATS.reads[kind]||0)+1;
+            if(c.type==='removed'){ if(sub.ready){ delete S.mirror[kind][id]; delete S.ts[kind][id]; out.push(mkChange('removed',id,null)); } return; }
+            if(shared.tomb===null&&false) return;
+            S.mirror[kind][id]=strip(data); S.ts[kind][id]=t; if(!(c.doc.metadata&&c.doc.metadata.hasPendingWrites)&&t>S.cp[kind]) S.cp[kind]=t;
+            out.push(mkChange(sub.ready?c.type:'added',id,strip(data)));
+          });
+          persist(); if(!firstKind){ firstKind=true; gate(); } else if(out.length&&gated) emit(out);
+        },function(e){ if(err) err(e); });
+        unsubs.push(u);
+        function dead2(){ unsubs.splice(0).forEach(function(f){ try{ f(); }catch(e){} }); if(tombHeld){ tombHeld=false; releaseTomb(); } }
+        function verify(){
+          if(Date.now()-(S.verifiedAt[kind]||0)<VERIFY_EVERY||!fm.getCountFromServer) return;
+          var check=function(retry){ fm.getCountFromServer(ref).then(function(r){
+            STATS.verifies++; var n=r.data().count, m=Object.keys(S.mirror[kind]).length;
+            if(n===m){ S.verifiedAt[kind]=Date.now(); persist(); return; }
+            if(retry){ setTimeout(function(){ check(false); },4000); return; }
+            STATS.fallbacks++; STATS.lastError='count mismatch '+kind+' server='+n+' mirror='+m;
+            S.full[kind]=false; S.cp[kind]=0; persist(true);
+            if(!autoRestarted&&!dead){ autoRestarted=true; try{ startCloudSync(cloudUser.uid); }catch(e){} }
+          }).catch(function(e){ STATS.lastError='verify: '+(e&&e.code||e); }); };
+          check(true);
+        }
+      }
+      loadState(uid||'anon').then(function(){
+        if(dead) return;
+        var ok=!tombBroken&&uid&&S.v===V&&S.full[kind]&&S.cp[kind]>0&&S.cp.tomb>0&&(Date.now()-S.wall<RETAIN)&&(Date.now()-S.fullAt<FULL_EVERY);
+        if(ok){ incMode(); } else { fullMode(!uid?'no uid':tombBroken?'rules':!S.full[kind]?'first run':(Date.now()-S.wall>=RETAIN?'checkpoint too old':'periodic full refresh')); if(S.fullAt&&Date.now()-S.fullAt>=FULL_EVERY) S.fullAt=0; }
+      });
+      subs[kind]=sub;
+      return function(){ dead=true; unsubs.splice(0).forEach(function(f){ try{ f(); }catch(e){} }); if(tombHeld){ tombHeld=false; releaseTomb(); } if(subs[kind]===sub) delete subs[kind]; };
+    };
+  }
+  /* patch the Firebase object the moment it is assigned, so no listener can start before it */
+  if(window.__fsModular){ patch(window.__fsModular); }
+  else { var _fm; try{ Object.defineProperty(window,'__fsModular',{configurable:true,enumerable:true,get:function(){ return _fm; },set:function(v){ _fm=v; try{ patch(v); }catch(e){ STATS.lastError='patch: '+e; } }}); }catch(e){ STATS.lastError='defineProperty: '+e; } }
 })();
 </script>
 </body>
