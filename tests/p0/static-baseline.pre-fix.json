@@ -1,0 +1,80 @@
+{
+ "S1": {
+  "txnSites": 6,
+  "flagged": 0,
+  "keys": []
+ },
+ "S2": {
+  "successToasts": 15,
+  "ungated": 11,
+  "ungatedKeys": [
+   "addAccount :: showToast(t('accounts.added'));",
+   "addOpenPosition :: showToast(t('positions.added'));",
+   "calculateCorrelationForSelectedPair :: showToast(t('corr.apiKeySaved'));",
+   "cancel :: if(pcScenarioLinks[idx]){ showToast(t('pc.linkedTap')); return; }",
+   "closePosition :: showToast(t('positions.updated'));",
+   "focusEditor :: showToast(t('notes.added'));",
+   "focusEditor :: showToast(t('notes.updated'));",
+   "noteU :: function noteU(kind,data,pending){ var u=data&&typeof data.updatedAt==='number'?data.updatedAt:0; if(u>(S.cpU[kind]||0)) S.cpU[kind]=u; if(d",
+   "shownIds :: showToast(t('recover.done', {n: added}));",
+   "updateStorageNotes :: if(storageAvailable && trades.length){ showToast(t('toast.dataRestored', {n: trades.length})); }",
+   "wirePick :: showToast(t('pc.tradeUpdated'));"
+  ]
+ },
+ "S3": {
+  "sites": 8,
+  "keys": [
+   "applyLoadedPayload :: saveTradesToStorage();",
+   "closePosition :: saveTradesToStorage();",
+   "closePositionModal :: saveTradesToStorage();",
+   "deleteTrade :: saveTradesToStorage();",
+   "pcRefreshJournal :: saveTradesToStorage();",
+   "pcRemoveJournalTrade :: saveTradesToStorage();",
+   "saveTradesToStorage :: localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));",
+   "shownIds :: saveTradesToStorage();"
+  ]
+ },
+ "S4": {
+  "sites": 37,
+  "rawSaveCallsOutsideGate": 7,
+  "keys": [
+   "call [RAW] addOpenPosition :: saveAccountsToStorage();",
+   "call [RAW] applyLoadedPayload :: saveAccountsToStorage();",
+   "call [RAW] applyLoadedPayload :: saveNotesToStorage();",
+   "call [RAW] applyMergedStateLocally :: saveAccountsToStorage();",
+   "call [RAW] applyMergedStateLocally :: saveNotesToStorage();",
+   "call [RAW] fdSave :: else if(typeof saveAccountsToStorage === 'function') saveAccountsToStorage();",
+   "call [RAW] initAccounts :: saveAccountsToStorage();",
+   "call [gated] ex :: const savedOk = localSaveSucceeded(saveAccountsToStorage());",
+   "call [gated] linkAutoSaveFile :: if(!localSaveSucceeded(saveAccountsToStorage())) return;",
+   "call [gated] saveAccountsLocalThenFile :: const ok = localSaveSucceeded(saveAccountsToStorage());",
+   "call [gated] syncActiveAccountPositions :: const ok = localSaveSucceeded(saveAccountsToStorage());",
+   "call [gated] syncActiveAccountTrades :: const ok = localSaveSucceeded(saveAccountsToStorage());",
+   "call [gated] syncNotes :: const ok = saveNotesToStorage();",
+   "ls-write 'mrmahmood_design_v96' in applyTheme",
+   "ls-write 'mrmahmood_pre_import_backup_v1' in ex",
+   "ls-write ACCOUNTS_STORAGE_KEY in saveAccountsToStorage",
+   "ls-write ACCOUNTS_STORAGE_KEY in saveAccountsToStorage",
+   "ls-write CORRELATION_VISIBLE_KEY in saveCorrelationVisibleToStorage",
+   "ls-write CORR_API_KEY_STORAGE in saveCorrApiKey",
+   "ls-write CORR_LIVE_PAIR_CACHE_KEY in saveLiveCorrEntry",
+   "ls-write CURRENCY_MODE_KEY in saveCurrencyModeToStorage",
+   "ls-write FD_RULES_KEY in fdUpdateRules",
+   "ls-write KEY in save",
+   "ls-write KEY in save",
+   "ls-write KNOWN_SERVER_IDS_KEY in rememberServerIds",
+   "ls-write LANG_STORAGE_KEY in saveLangToStorage",
+   "ls-write NOTES_STORAGE_KEY in saveNotesToStorage",
+   "ls-write NOTIFY_PREF_KEY in saveNotifyPrefToStorage",
+   "ls-write PC_HISTORY_KEY in pcSaveHistoryList",
+   "ls-write PC_SCENARIO_KEY in pcSaveScenario",
+   "ls-write PC_SETTINGS_KEY in savePcSettingsToStorage",
+   "ls-write PC_SYNC_KEY in pcPersistSync",
+   "ls-write RISK_LIMIT_KEY in saveRiskLimitToStorage",
+   "ls-write SESSIONS_VISIBLE_KEY in saveSessionsVisibleToStorage",
+   "ls-write STORAGE_KEY in saveTradesToStorage",
+   "ls-write THEME_STORAGE_KEY in saveThemeToStorage",
+   "ls-write testKey in translatePage"
+  ]
+ }
+}

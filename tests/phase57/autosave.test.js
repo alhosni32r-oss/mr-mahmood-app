@@ -407,7 +407,7 @@ test('T1: local FAIL (quota full) with linked file -> file NOT touched, failure 
   assert.equal(r, false, 'sync reports failure instead of success');
   assert.equal(h.createCalls, 0); assert.equal(h.content, 'ORIGINAL');
   assert.equal(S.stats.pushToCloud, 1, 'cloud push behavior unchanged');
-  assert.ok(S.stats.toasts.some(m => /لم يُحفظ محلياً/.test(m)));
+  assert.ok(S.stats.toasts.some(m => /تعذّر الحفظ في التخزين الرئيسي|لم يُحفظ محلياً/.test(m)));
 });
 
 test('T1: local FAIL gates every save path (positions, notes, fdSave, rename, balance, switch)', async () => {

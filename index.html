@@ -4211,16 +4211,11 @@ try{
   storageAvailable = true;
 }catch(e){ storageAvailable = false; }
 
+// fix/storage-integrity (N1): the legacy single-account key `mrmahmood_trades_v1` is no longer WRITTEN.
+// The accounts envelope is the only writer of trades. The key is still read once by initAccounts() when no
+// accounts key exists (migration) and is never deleted. Callers keep calling this, then sync*() persists.
 function saveTradesToStorage(){
-  if(!storageAvailable) return true;
-  try{
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
-    return true;
-  }catch(e){
-    console.warn('saveTradesToStorage failed:', e);
-    showToast(t('journal.storageFull'));
-    return false;
-  }
+  return true;
 }
 function loadTradesFromStorage(){
   if(!storageAvailable) return;
@@ -4263,10 +4258,18 @@ function saveAccountsToStorage(){
 }
 function loadAccountsFromStorage(){
   if(!storageAvailable) return null;
+  let raw = null;
   try{
-    const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+    raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
-  }catch(e){ return null; }
+  }catch(e){
+    // fix (C): unreadable data is never silently replaced. The raw text is kept under a separate key
+    // (never deleted by the app) before initAccounts() writes a fresh default state; the internal IndexedDB
+    // copy is merged back in on start.
+    try{ if(raw && !localStorage.getItem('mrmahmood_corrupt_accounts_v1')) localStorage.setItem('mrmahmood_corrupt_accounts_v1', raw); }catch(_){}
+    console.warn('accounts key is unreadable; raw text preserved separately', e);
+    return null;
+  }
 }
 
 function getActiveAccount(){
@@ -4283,8 +4286,8 @@ function localSaveSucceeded(r){
   const ok = storageAvailable && r === true;
   if(!ok && Date.now() - lastLocalFailNotice > 15000){
     lastLocalFailNotice = Date.now();
-    showToast(_importL('لم يُحفظ محلياً — لم يُحدَّث ملف الحفظ التلقائي. استخدم زر «تصدير البيانات» للاحتفاظ بنسخة الآن',
-                       'Not saved locally — the auto-save file was NOT updated. Use "Export data" to keep a copy now'));
+    showToast(_importL('تعذّر الحفظ في التخزين الرئيسي (ممتلئ أو غير متاح) — لم يُحدَّث ملف الحفظ التلقائي. قد تحتفظ النسخة الداخلية بالتغيير؛ استخدم «تصدير البيانات» للاحتفاظ بنسخة الآن',
+                       'Main storage failed (full or unavailable) — the auto-save file was NOT updated. The internal backup may hold this change; use "Export data" to keep a copy now'));
   }
   return ok;
 }
@@ -4342,21 +4345,22 @@ function switchAccount(id){
   trades = acc.trades;
   openPositions = acc.openPositions;
   document.getElementById('calcBalance').value = acc.balance;
-  saveAccountsLocalThenFile(); // 5.7 (H2): activeAccountId is part of the file payload
+  const savedOk = saveAccountsLocalThenFile(); // 5.7 (H2): activeAccountId is part of the file payload
   renderDashboard();
   renderJournal();
   renderOpenPositions();
   runCalculator();
   renderAccountSwitcher();
   renderAccountsSettingsList();
+  return savedOk;
 }
 
 function addAccount(name, balance){
   const acc = { id: uid(), name: (name && name.trim()) || t('accounts.newDefaultName'), balance: balance || 1000, trades: [],
     riskLimit: { enabled: false, dailyPct: 5, weeklyPct: 10 }, openPositions: [] };
   accounts.push(acc);
-  switchAccount(acc.id);
-  showToast(t('accounts.added'));
+  const addedOk = switchAccount(acc.id);
+  if(addedOk) showToast(t('accounts.added'));   // fix: the success message follows a PROVEN save (failure is announced by the save gate)
 }
 
 // Ensures every account has a riskLimit object, even ones created before
@@ -4656,7 +4660,7 @@ function syncNotes(){
   const saved = localSaveSucceeded(ok);
   pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, cloud behavior/order unchanged)
   if(saved) writeToAutoSaveFile();
-  return ok;
+  return saved;   // fix: was `ok`, which is true when storage is unavailable although nothing was stored
 }
 
 function fileIconFor(type, name){
@@ -5500,17 +5504,19 @@ function pcTodayStr(){
 function pcRefreshJournal(){
   trades.sort((a,b)=> new Date(a.date) - new Date(b.date));
   saveTradesToStorage();
-  syncActiveAccountTrades();
+  const ok = syncActiveAccountTrades();
   renderDashboard();
   renderJournal();
+  return ok;
 }
 function pcRemoveJournalTrade(id){
   trades = trades.filter(x=>x.id !== id);
   saveTradesToStorage();
-  syncActiveAccountTrades();
+  const ok = syncActiveAccountTrades();
   deleteFromCloud('trades', id);
   renderDashboard();
   renderJournal();
+  return ok;
 }
 function pcOpenAmountDialog(idx, plan){
   const old = document.getElementById('pcAmtOverlay'); if(old) old.remove();
@@ -5620,6 +5626,7 @@ function pcOpenAmountDialog(idx, plan){
 
     pcScenarioStates[idx] = k;
     pcScenarioAmounts[idx] = amount;
+    let pcMsg = null;
 
     if(wantLog){
       const data = {
@@ -5636,20 +5643,20 @@ function pcOpenAmountDialog(idx, plan){
       };
       if(linked){
         Object.assign(linked, data);
-        showToast(t('pc.tradeUpdated'));
+        pcMsg = 'pc.tradeUpdated';
       } else {
         const trade = Object.assign({ id: uid(), date: pcTodayStr(), sl: 0, tp: 0, images: [], entryTimestamp: null, exitTimestamp: null, source: 'procalc' }, data);
         trades.push(trade);
         pcScenarioLinks[idx] = trade.id;
-        showToast(t('pc.tradeLogged'));
+        pcMsg = 'pc.tradeLogged';
       }
-      pcRefreshJournal();
+      if(pcRefreshJournal() && pcMsg) showToast(t(pcMsg));   // fix: success is announced only after the journal was really saved
     } else if(linked){
       // Unticked on a logged square: take it out of the journal.
       if(!(await showConfirmModal(t('pc.removeLinked')))) return;
-      pcRemoveJournalTrade(linked.id);
+      const rmOk = pcRemoveJournalTrade(linked.id);
       pcScenarioLinks[idx] = null;
-      showToast(t('pc.tradeRemoved'));
+      if(rmOk) showToast(t('pc.tradeRemoved'));
     }
     close(); renderProCalc(true);
   }));
@@ -5935,8 +5942,23 @@ window.pcStartCloudSync = function(uid){
     try{
       const mirror = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
       const stored = JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || '[]');
-      [...(Array.isArray(mirror) ? mirror : []), ...(Array.isArray(stored) ? stored.flatMap(a=> a.trades || []) : [])]
+      // N2 fix: the accounts key holds an OBJECT {accounts, activeAccountId}; the old code only accepted an array
+      const storedAccs = Array.isArray(stored) ? stored : ((stored && Array.isArray(stored.accounts)) ? stored.accounts : []);
+      [...(Array.isArray(mirror) ? mirror : []), ...storedAccs.flatMap(a=> (a && a.trades) || [])]
         .forEach(x=>{ if(x && x.id && !have.has(x.id) && !found.has(x.id)) found.set(x.id, x); });
+    }catch(e){}
+    // fix (C): the safety copy taken right before an import was written but never readable; offer its trades too
+    try{
+      const pre = JSON.parse(localStorage.getItem('mrmahmood_pre_import_backup_v1') || 'null');
+      if(pre && Array.isArray(pre.accounts)) pre.accounts.forEach(a=> (a.trades || []).forEach(x=>{ if(x && x.id && !have.has(x.id) && !found.has(x.id)) found.set(x.id, x); }));
+    }catch(e){}
+    // fix: also look in the internal IndexedDB copy and in the recovery branches (nothing is added without the user's click)
+    try{
+      if(window.__sbMirror){
+        const env = await window.__sbMirror.get();
+        if(env && env.a){ (JSON.parse(env.a).accounts || []).forEach(a=> (a.trades || []).forEach(x=>{ if(x && x.id && !have.has(x.id) && !found.has(x.id)) found.set(x.id, x); })); }
+        (await window.__sbMirror.branches()).forEach(b=> { if(!b.restoredAt) (b.lost || []).forEach(l=>{ const x = l.kind === 'trade' ? l.rec : null; if(x && x.id && !have.has(x.id) && !found.has(x.id)) found.set(x.id, x); }); });
+      }
     }catch(e){}
     lastFound = [...found.values()].filter(x=> x.date).sort((a,b)=> String(a.date).localeCompare(String(b.date)));
     let html = '';
@@ -5960,11 +5982,15 @@ window.pcStartCloudSync = function(uid){
       lastFound.forEach(x=>{ if(!ids.has(x.id)){ const { accountId, ...rest } = x; trades.push({ ...rest, updatedAt: now }); added++; } });
       trades.sort((a,b)=> new Date(a.date) - new Date(b.date));
       saveTradesToStorage();
-      syncActiveAccountTrades();
+      const recOk = syncActiveAccountTrades();
       renderDashboard();
       renderJournal();
-      showToast(t('recover.done', {n: added}));
-      out.innerHTML = `<p><strong>${t('recover.done', {n: added})}</strong></p>`;
+      if(recOk){
+        showToast(t('recover.done', {n: added}));
+        out.innerHTML = `<p><strong>${t('recover.done', {n: added})}</strong></p>`;
+      } else {
+        out.innerHTML = `<p><strong>${t('journal.storageFull')}</strong></p>`;   // the save gate already announced the failure
+      }
       lastFound = [];
     });
   });
@@ -6640,12 +6666,11 @@ noteForm.addEventListener('submit', (e)=>{
   if(editingNoteId){
     const idx = notes.findIndex(n=>n.id === editingNoteId);
     if(idx !== -1) notes[idx] = note;
-    showToast(t('notes.updated'));
   } else {
     notes.push(note);
-    showToast(t('notes.added'));
   }
   const saved = syncNotes();
+  if(saved) showToast(t(editingNoteId ? 'notes.updated' : 'notes.added'));   // fix: announced only after the save succeeded
   closeNoteModal();
   renderNotes();
 });
@@ -6768,11 +6793,10 @@ async function deleteTrade(id){
    ===================================================================== */
 function addOpenPosition(pos){
   openPositions.push(pos);
-  saveAccountsToStorage();
-  syncActiveAccountPositions();
+  const posOk = syncActiveAccountPositions();   // one gated save point (the extra raw save call was redundant)
   renderOpenPositions();
   renderDashboard();
-  showToast(t('positions.added'));
+  if(posOk) showToast(t('positions.added'));
 }
 
 /* =====================================================================
@@ -6846,10 +6870,10 @@ document.getElementById('positionActionForm').addEventListener('submit', (e)=>{
     if(newImage) pos.imageAfter = newImage;
     pos.lastUpdated = new Date().toISOString();
     pos.updatedAt = Date.now();
-    syncActiveAccountPositions();
+    const upOk = syncActiveAccountPositions();
     renderOpenPositions();
     renderDashboard();
-    showToast(t('positions.updated'));
+    if(upOk) showToast(t('positions.updated'));
   } else {
     const result = val > 0 ? 'رابحة' : val < 0 ? 'خاسرة' : 'متعادلة';
     const trade = {
@@ -8216,7 +8240,12 @@ function saveRiskLimitToStorage(){
     localStorage.setItem(RISK_LIMIT_KEY, JSON.stringify({
       enabled: riskLimitEnabled, daily: riskLimitDailyPct, weekly: riskLimitWeeklyPct,
     }));
-  }catch(e){}
+  }catch(e){
+    // fix: a failed write used to be silent. The value still lives in memory and is mirrored into the state envelope.
+    console.warn('saveRiskLimitToStorage failed:', e);
+    showToast(t('journal.storageFull'));
+  }
+  try{ saveAccountsToStorage(); }catch(e){}   // the envelope carries the risk settings too (see restore on start)
 }
 function loadRiskLimitFromStorage(){
   if(!storageAvailable) return;
@@ -11796,63 +11825,317 @@ window.seaOpenSearch = open;
    true save status, and restores the newest copy on start. It wraps — never
    replaces — the original functions. */
 (function(){
-  var DBN='mrmahmood_mirror_v1', ST='state', KEY='accounts', MARK='mrmahmood_ls_savedAt_v1';
-  var edits=0, lsLastOk=null, lastLs=null, lastIdb=null, idbErr=null, quota=false;
-  var dbp=null;
+  /* ===== Storage integrity layer (fix/storage-integrity) =====
+     - ONE state envelope = accounts + activeAccountId + NOTES, stored in IndexedDB (mrmahmood_state_v1/state/env)
+       and mirrored to localStorage (accounts key, notes key, rev key).
+     - A logical revision counter (rev) decides which copy is newer. The device clock is never used.
+     - IndexedDB writes are compare-and-swap on the revision this tab last saw (idbSeen). If another tab wrote
+       in between, the two states are merged record-by-record (3-way, by id) INSIDE the same transaction, and any
+       record that would be overwritten is kept in a recovery branch (store `branches`).
+     - localStorage writes check the rev key first: a newer rev written by another tab is merged before writing.
+     - The legacy DB mrmahmood_mirror_v1 is only READ (one-time migration); no legacy key is ever deleted. */
+  var DBN='mrmahmood_state_v1', ST='state', BR='branches', ENV='env';
+  var LEGDB='mrmahmood_mirror_v1', LEGST='state', LEGKEY='accounts';
+  var MARK='mrmahmood_ls_savedAt_v1', REVK='mrmahmood_rev_v1';
+  var lsLastOk=null, lastLs=null, lastIdb=null, idbErr=null, quota=false;
+  var memRev=0, lsSeen=0, lsTok='', idbSeen=0, memVer=0;
+  var TAB=Math.random().toString(36).slice(2,8);   // makes every written revision token unique per tab
+  var baseLs={a:null,n:null}, baseIdb={a:null,n:null}, notesJson=null;
+  var lsAccLen=0;
+  var applying=false, skipCommit=false, ready=false, pending=false, lastToast=0, lsFailPending=false;
+  var busy=false, dirty=false, dbp=null, LOG=[];
+  function lg(k,o){ if(LOG.length>300) LOG.shift(); o.k=k; o.t=Math.round(performance.now()); LOG.push(o); }
+  function cnt(st){ var n=0; (st.accounts||[]).forEach(function(a){ n+=(a.trades||[]).length; }); return n; }
+
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function pj(s){ try{ return s?JSON.parse(s):null; }catch(e){ return null; } }
+  function toast(m){ try{ showToast(m); }catch(_){} }
+  function revTok(){ return lsGet(REVK)||''; }
+  function revNum(t){ var v=parseInt(t||'0',10); return isFinite(v)?v:0; }
+  var tomb=[], tm=new Map(), lastIds=null;
+  function allIds(){ var r=new Set(); (accounts||[]).forEach(function(a){ r.add(a.id); (a.trades||[]).forEach(function(x){ r.add(x.id); }); (a.openPositions||[]).forEach(function(x){ r.add(x.id); }); }); (notes||[]).forEach(function(x){ r.add(x.id); }); return r; }
+  // explicit decisions of THIS tab: an id that was in the state at our previous save and is gone now was deleted on purpose;
+  // an id that reappears although it is registered as deleted was re-added on purpose.
+  function trackRemovals(){
+    var cur=allIds();
+    if(lastIds){
+      lastIds.forEach(function(id){ if(!cur.has(id)){ var e=tm.get(id); if(!e||!e.d) tm.set(id,{id:id,n:(e?e.n:0)+1,d:1}); } });
+      cur.forEach(function(id){ if(!lastIds.has(id)){ var e=tm.get(id); if(e&&e.d) tm.set(id,{id:id,n:e.n+1,d:0}); } });
+      tomb=Array.from(tm.values());
+    }
+    lastIds=cur;
+  }
+  function setTomb(l){ tomb=(l||[]).slice(); tm=new Map(tomb.map(function(e){ return [e.id,e]; })); }
+  function riskNow(){ try{ return {enabled:!!riskLimitEnabled,daily:riskLimitDailyPct,weekly:riskLimitWeeklyPct}; }catch(e){ return null; } }
+  function curA(){ return JSON.stringify({accounts:accounts,activeAccountId:activeAccountId,tomb:tomb,risk:riskNow()}); }
+  function curN(){ return JSON.stringify(notes); }
+  function stateOf(a,n){ var A=pj(a)||{}; return {accounts:Array.isArray(A.accounts)?A.accounts:[], activeAccountId:A.activeAccountId||null, tomb:Array.isArray(A.tomb)?A.tomb:[], notes:Array.isArray(pj(n))?pj(n):[]}; }
+
+  /* ---------- 3-way merge by record id (no clocks) ---------- */
+  function same(x,y){ return JSON.stringify(x)===JSON.stringify(y); }
+  function byId(l){ var m=new Map(); (l||[]).forEach(function(x){ if(x&&x.id!=null) m.set(x.id,x); }); return m; }
+  // Union by id. A record missing on one side is NEVER treated as deleted (an overwritten localStorage can look
+  // exactly like a delete). Deletions travel explicitly in the `tomb` list (see mergeState).
+  function mergeList(base,ours,theirs,lost,kind,scope){
+    var B=byId(base),O=byId(ours),T=byId(theirs),out=[],seen=new Set();
+    O.forEach(function(o,id){ seen.add(id); var b=B.get(id), t=T.get(id);
+      if(t===undefined) out.push(o);
+      else if(b===undefined){ if(!same(o,t)) lost.push({kind:kind,scope:scope,id:id,rec:t}); out.push(o); }
+      else if(same(o,b)) out.push(t);
+      else if(same(t,b)||same(o,t)) out.push(o);
+      else { lost.push({kind:kind,scope:scope,id:id,rec:t}); out.push(o); }
+    });
+    T.forEach(function(t,id){ if(!seen.has(id)) out.push(t); });
+    return out;
+  }
+  // Delete list = per-id register {id,n,d}: n counts the delete/re-add decisions made for that id, d=1 means deleted.
+  // The higher n wins (tie: deleted wins). A side that merely LACKS an entry carries no information, so a lost
+  // localStorage write can never silently revive a deleted record or erase a deliberate re-add.
+  function tombOf(st){ return Array.isArray(st&&st.tomb)?st.tomb:[]; }
+  function mergeTomb(B,O,T){
+    var m=new Map();
+    tombOf(O).concat(tombOf(T)).forEach(function(e){ if(!e||e.id==null) return; var c=m.get(e.id); if(!c||e.n>c.n||(e.n===c.n&&e.d&&!c.d)) m.set(e.id,e); });
+    var out=Array.from(m.values());
+    if(out.length>20000){ out=out.filter(function(e){ return e.d; }).concat(out.filter(function(e){ return !e.d; })).slice(-20000); }
+    return out;
+  }
+  function rest(a){ var c=Object.assign({},a); delete c.trades; delete c.openPositions; return c; }
+  function mergeState(B,O,T){
+    var lost=[]; B=B||{accounts:[],notes:[],activeAccountId:null,tomb:[]};
+    var BA=byId(B.accounts),OA=byId(O.accounts),TA=byId(T.accounts),seen=new Set(),accs=[];
+    OA.forEach(function(o,id){ seen.add(id); var b=BA.get(id), t=TA.get(id);
+      if(!t){ if(b===undefined||!same(o,b)) accs.push(o); return; }
+      var rb=b?rest(b):{}, ro=rest(o), rt=rest(t), r;
+      if(same(ro,rb)) r=rt; else if(same(rt,rb)||same(ro,rt)) r=ro; else { lost.push({kind:'accountMeta',scope:id,id:id,rec:rt}); r=ro; }
+      var m=Object.assign({},r);
+      m.trades=mergeList(b&&b.trades,o.trades,t.trades,lost,'trade',id);
+      m.openPositions=mergeList(b&&b.openPositions,o.openPositions,t.openPositions,lost,'openPosition',id);
+      accs.push(m);
+    });
+    TA.forEach(function(t,id){ if(seen.has(id)) return; var b=BA.get(id); if(b===undefined||!same(t,b)) accs.push(t); });
+    var notesM=mergeList(B.notes,O.notes,T.notes,lost,'note','');
+    var tomb=mergeTomb(B,O,T), TS=new Set(tomb.filter(function(e){ return e.d; }).map(function(e){ return e.id; }));
+    function dead(rec,kind,scope,baseRec){ if(baseRec===undefined||!same(rec,baseRec)) lost.push({kind:kind,scope:scope,id:rec.id,rec:rec}); }   // a record edited elsewhere but deleted here stays recoverable
+    var BT=new Map(); (B.accounts||[]).forEach(function(a){ (a.trades||[]).forEach(function(x){ BT.set(x.id,x); }); });
+    accs=accs.filter(function(a){ return !TS.has(a.id); }).map(function(a){
+      a.trades=(a.trades||[]).filter(function(x){ if(TS.has(x.id)){ dead(x,'trade',a.id,BT.get(x.id)); return false; } return true; });
+      a.openPositions=(a.openPositions||[]).filter(function(x){ return !TS.has(x.id); });
+      return a; });
+    notesM=notesM.filter(function(x){ if(TS.has(x.id)){ dead(x,'note','',undefined); return false; } return true; });
+    var act = (O.activeAccountId!==B.activeAccountId)?O.activeAccountId:T.activeAccountId;
+    if(!accs.some(function(a){ return a.id===act; })) act=accs.length?accs[0].id:null;
+    return {state:{accounts:accs,activeAccountId:act,notes:notesM,tomb:tomb},lost:lost};
+  }
+
+  /* ---------- IndexedDB ---------- */
   function open(){
     if(dbp) return dbp;
     dbp=new Promise(function(res,rej){
-      try{ var r=indexedDB.open(DBN,1); r.onupgradeneeded=function(){ r.result.createObjectStore(ST); };
+      try{ var r=indexedDB.open(DBN,1);
+        r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains(ST)) d.createObjectStore(ST); if(!d.objectStoreNames.contains(BR)) d.createObjectStore(BR); };
         r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); }
     });
     return dbp;
   }
-  function put(v){ return open().then(function(db){ return new Promise(function(res,rej){
-    var tx=db.transaction(ST,'readwrite'); tx.objectStore(ST).put(v,KEY);
-    tx.oncomplete=function(){ res(true); }; tx.onerror=tx.onabort=function(){ rej(tx.error); }; }); }); }
-  function get(){ return open().then(function(db){ return new Promise(function(res,rej){
-    var rq=db.transaction(ST,'readonly').objectStore(ST).get(KEY);
-    rq.onsuccess=function(){ res(rq.result); }; rq.onerror=function(){ rej(rq.error); }; }); }); }
+  function getEnv(){ return open().then(function(db){ return new Promise(function(res,rej){
+    var rq=db.transaction(ST,'readonly').objectStore(ST).get(ENV); rq.onsuccess=function(){ res(rq.result); }; rq.onerror=function(){ rej(rq.error); }; }); }); }
+  function getLegacy(){ return new Promise(function(res){
+    try{ var r=indexedDB.open(LEGDB); r.onerror=function(){ res(null); };
+      r.onsuccess=function(){ try{ var d=r.result; if(!d.objectStoreNames.contains(LEGST)){ d.close(); return res(null); }
+        var q=d.transaction(LEGST,'readonly').objectStore(LEGST).get(LEGKEY); q.onsuccess=function(){ d.close(); res(q.result||null); }; q.onerror=function(){ d.close(); res(null); }; }catch(e){ res(null); } };
+    }catch(e){ res(null); } }); }
+  function putBranch(lost,src){
+    if(!lost||!lost.length) return Promise.resolve(false);
+    var rec={id:'b'+Date.now()+'-'+Math.random().toString(36).slice(2,8),at:Date.now(),source:src,lost:lost};
+    return open().then(function(db){ return new Promise(function(res,rej){
+      var tx=db.transaction(BR,'readwrite'); tx.objectStore(BR).put(rec,rec.id); tx.oncomplete=function(){ res(true); }; tx.onerror=tx.onabort=function(){ rej(tx.error); }; }); })
+      .catch(function(){ console.warn('branch could not be stored'); return false; });
+  }
+  function listBranches(){ return open().then(function(db){ return new Promise(function(res,rej){
+    var out=[], c=db.transaction(BR,'readonly').objectStore(BR).openCursor();
+    c.onsuccess=function(){ var cu=c.result; if(cu){ out.push(cu.value); cu.continue(); } else res(out); }; c.onerror=function(){ rej(c.error); }; }); }); }
+  function markBranch(b){ return open().then(function(db){ return new Promise(function(res,rej){
+    var tx=db.transaction(BR,'readwrite'); tx.objectStore(BR).put(b,b.id); tx.oncomplete=function(){ res(true); }; tx.onerror=tx.onabort=function(){ rej(tx.error); }; }); }); }
 
-  var origSave=window.saveAccountsToStorage;
-  if(typeof origSave!=='function') return;
-  var lastToast=0;
-  window.saveAccountsToStorage=function(){
-    edits++;
-    var now=Date.now(), str, lsOk=true;
-    try{ str=JSON.stringify({accounts:accounts,activeAccountId:activeAccountId}); }catch(e){ return origSave(); }
-    if(storageAvailable){
-      try{ localStorage.setItem(ACCOUNTS_STORAGE_KEY,str); localStorage.setItem(MARK,String(now)); lastLs=now; lsLastOk=true; }
-      catch(e){ lsOk=false; lsLastOk=false; }
+  // compare-and-swap commit; the merge runs synchronously INSIDE the transaction (nothing else is awaited in between)
+  function idbCommit(s,rev,exp){
+    return open().then(function(db){ return new Promise(function(res,rej){
+      var tx=db.transaction([ST,BR],'readwrite'), st=tx.objectStore(ST), out={conflict:false,rev:rev}, failed=null, g=st.get(ENV);
+      g.onerror=function(){ failed=g.error; };
+      g.onsuccess=function(){
+        try{
+          var cur=g.result;
+          if(cur && cur.rev!==exp){
+            var r=mergeState(stateOf(baseIdb.a,baseIdb.n), stateOf(s.a,s.n), stateOf(cur.a,cur.n));
+            var nrev=Math.max(cur.rev,rev)+1;
+            var na=JSON.stringify({accounts:r.state.accounts,activeAccountId:r.state.activeAccountId,tomb:r.state.tomb,risk:riskNow()}), nn=JSON.stringify(r.state.notes);
+            st.put({rev:nrev,a:na,n:nn,savedAt:Date.now()},ENV);
+            if(r.lost.length){ var bid='b'+nrev+'-'+Math.random().toString(36).slice(2,8); tx.objectStore(BR).put({id:bid,at:Date.now(),source:'idb-cas',lost:r.lost},bid); }
+            out={conflict:true,rev:nrev,a:na,n:nn,lost:r.lost.length};
+            lg('cas-conflict',{base:cnt(stateOf(baseIdb.a,baseIdb.n)),ours:cnt(stateOf(s.a,s.n)),theirs:cnt(stateOf(cur.a,cur.n)),merged:cnt(r.state),exp:exp,cur:cur.rev});
+          } else { st.put({rev:rev,a:s.a,n:s.n,savedAt:Date.now()},ENV); lg('cas-put',{ours:cnt(stateOf(s.a,s.n)),rev:rev,exp:exp,cur:cur&&cur.rev}); }
+        }catch(e){ failed=e; try{ tx.abort(); }catch(_){} }
+      };
+      tx.oncomplete=function(){ res(out); };
+      tx.onerror=tx.onabort=function(){ rej(failed||tx.error||new Error('idb transaction aborted')); };
+    }); });
+  }
+  function ids(st){ var r=[]; (st.accounts||[]).forEach(function(a){ (a.trades||[]).forEach(function(t){ r.push(t.id); }); }); return r; }
+  function applyState(st,src){
+    var before=ids({accounts:accounts}), after=new Set(ids(st)), gone=before.filter(function(i){ return !after.has(i); });
+    if(gone.length) lg('APPLY-DROPS',{src:src,gone:gone});
+    setTomb(st.tomb);
+    applying=true;
+    try{ applyMergedStateLocally(st.accounts,st.notes,st.activeAccountId); } finally{ applying=false; }
+    lastIds=allIds();
+  }
+  function schedule(){ if(!ready){ pending=true; return; } if(busy){ dirty=true; return; } run(); }
+  function run(){
+    busy=true; dirty=false;
+    var s={a:curA(), n:(notesJson===null?(notesJson=curN()):notesJson)}, rev=memRev, ver=memVer, exp=idbSeen;
+    idbCommit(s,rev,exp).then(function(out){
+      lastIdb=Date.now(); idbErr=null;
+      if(!out.conflict){ idbSeen=out.rev; baseIdb={a:s.a,n:s.n}; }
+      else if(memVer===ver){      // nothing edited meanwhile: take the merged state into memory
+        idbSeen=out.rev; baseIdb={a:out.a,n:out.n}; memRev=Math.max(memRev,out.rev);
+        skipCommit=true; try{ applyState(stateOf(out.a,out.n),'cas-apply'); notesJson=null; } finally{ skipCommit=false; }
+        baseLs={a:lsGet('mrmahmood_accounts_v1'),n:lsGet('mrmahmood_notes_v1')};
+      } else { dirty=true; }      // edited meanwhile: next commit merges again against the unchanged base
+      if(lsFailPending){ lsFailPending=false; if(Date.now()-lastToast>15000){ lastToast=Date.now();
+        toast(_importL('التخزين الرئيسي للمتصفح ممتلئ — حُفظ التغيير في النسخة الداخلية فقط. فرّغ مساحة أو اضغط «تصدير البيانات» الآن','Main browser storage is full — this change was saved only in the internal backup. Free space or press "Export data" now')); } }
+    }).catch(function(e){
+      idbErr=String(e&&e.name||e);
+      if(lsFailPending){ lsFailPending=false; if(Date.now()-lastToast>15000){ lastToast=Date.now(); toast(t('journal.storageFull')); } }
+    }).then(function(){ busy=false; if(dirty) run(); });
+  }
+
+  /* ---------- reconcile with a state written by someone else (other tab / newer copy) ---------- */
+  function reconcile(T,trev,src,base){
+    var O={accounts:accounts,activeAccountId:activeAccountId,notes:notes,tomb:tomb};
+    var r=mergeState(stateOf(base.a,base.n),O,T);
+    lg('reconcile',{src:src,base:cnt(stateOf(base.a,base.n)),ours:cnt(O),theirs:cnt(T),merged:cnt(r.state),lost:r.lost.length});
+    if(r.lost.length) putBranch(r.lost,src);
+    memRev=Math.max(memRev,trev);
+    var changed = JSON.stringify({accounts:r.state.accounts,activeAccountId:r.state.activeAccountId,tomb:r.state.tomb,risk:riskNow()})!==curA() || JSON.stringify(r.state.notes)!==curN();
+    if(changed){ applyState(r.state,src); notesJson=null; }
+    return changed;
+  }
+
+  /* ---------- the single save point (wraps the original functions, never removes them) ---------- */
+  var origSaveA=window.saveAccountsToStorage, origSaveN=window.saveNotesToStorage;
+  if(typeof origSaveA!=='function'||typeof origSaveN!=='function') return;
+  function save(which){
+    if(!applying){ memVer++; trackRemovals(); }
+    var a,n;
+    try{ a=curA(); if(which==='n'||notesJson===null) notesJson=curN(); n=notesJson; }catch(e){ return which==='a'?origSaveA():origSaveN(); }
+    if(!applying && storageAvailable){
+      var tk=revTok();
+      if(tk!==lsTok){            // someone else wrote since we last wrote/read (tokens are unique per tab): merge first, never overwrite
+        var T=stateOf(lsGet('mrmahmood_accounts_v1'),lsGet('mrmahmood_notes_v1')); lsTok=tk; lsSeen=Math.max(lsSeen,revNum(tk));
+        if(T.accounts.length){ reconcile(T,revNum(tk),'ls-foreign',baseLs); a=curA(); n=notesJson=curN(); }
+      }
     }
-    if(!lsOk && Date.now()-lastToast>15000){ lastToast=Date.now(); try{ showToast(t('journal.storageFull')); }catch(_){} } // 5.7.1: a failed localStorage write is never silent
-    if(!ready){ pending=true; return lsOk; }       // never overwrite the mirror before we decided which copy is newer
-    mirror(now,str,lsOk);
-    return lsOk;                                    // 5.7.1: was `true` even when localStorage.setItem threw
-  };
-  var ready=false, pending=false;
-  function mirror(now,str,lsOk){
-    put({savedAt:now,json:str}).then(function(){ lastIdb=now; idbErr=null; })
-      .catch(function(e){ idbErr=String(e&&e.name||e); if(!lsOk && Date.now()-lastToast>15000){ lastToast=Date.now(); try{ showToast(t('journal.storageFull')); }catch(_){} } });
+    var ok=true;
+    memRev++;
+    if(storageAvailable){
+      try{ if(which==='a') localStorage.setItem('mrmahmood_accounts_v1',a); else localStorage.setItem('mrmahmood_notes_v1',n); }
+      catch(e){ ok=false; }
+      if(ok){ try{ var nt=memRev+'.'+TAB+'.'+(which==='a'?a.length:(lsAccLen||0)); if(which==='a') lsAccLen=a.length; localStorage.setItem(REVK,nt); lsTok=nt; lsSeen=memRev; }catch(e){} lastLs=Date.now(); if(which==='a') baseLs.a=a; else baseLs.n=n; }
+      lsLastOk=ok;
+    }
+    if(!ok) lsFailPending=true;
+    if(!skipCommit) schedule();
+    return ok;
   }
-  function finish(){
-    ready=true;
-    if(pending){ pending=false; try{ var n=Date.now(); mirror(n,JSON.stringify({accounts:accounts,activeAccountId:activeAccountId}),true); }catch(e){} }
-  }
+  window.saveAccountsToStorage=function(){ return save('a'); };
+  window.saveNotesToStorage=function(){ return save('n'); };
 
+  function finish(){ ready=true; if(pending||!idbSeen||lsSeen>idbSeen){ pending=false; schedule(); } }
   function adopt(){
-    get().then(function(rec){
-      if(!rec||!rec.json) return;
-      var mark=parseInt(localStorage.getItem(MARK)||'0',10)||0;
-      if(rec.savedAt<=mark) return;                    // localStorage is as fresh
-      var st=JSON.parse(rec.json);
-      if(!st||!Array.isArray(st.accounts)||!st.accounts.length) return;
-      applyMergedStateLocally(st.accounts, notes, st.activeAccountId||activeAccountId);
-      ready=true;
+    baseLs={a:lsGet('mrmahmood_accounts_v1'),n:lsGet('mrmahmood_notes_v1')};
+    lsTok=revTok(); lsSeen=revNum(lsTok); memRev=lsSeen;
+    // the revision token also records the length of the accounts text it belongs to: if the stored text no longer
+    // matches (replaced, truncated, corrupted), localStorage is not trusted as "revision N" and the internal copy is merged in
+    try{ var lenTok=parseInt((lsTok.split('.')[2]||'-1'),10), curLen=(baseLs.a||'').length; lsAccLen=curLen;
+      if(lsTok&&lenTok>=0&&lenTok!==curLen){ lsSeen=0; memRev=0; } }catch(e){}
+    getEnv().then(function(env){
+      if(env&&typeof env.rev==='number'){
+        idbSeen=env.rev; baseIdb={a:env.a,n:env.n};
+        try{ var rk=(pj(env.a)||{}).risk;   // risk limit lives in its own device key; restore from the envelope ONLY when that key is missing
+          if(rk&&lsGet(RISK_LIMIT_KEY)===null){ riskLimitEnabled=!!rk.enabled; riskLimitDailyPct=rk.daily||5; riskLimitWeeklyPct=rk.weekly||10;
+            var e1=document.getElementById('riskLimitToggle'), e2=document.getElementById('riskLimitDaily'), e3=document.getElementById('riskLimitWeekly');
+            if(e1) e1.checked=riskLimitEnabled; if(e2) e2.value=riskLimitDailyPct; if(e3) e3.value=riskLimitWeeklyPct; try{ renderRiskLimit(); }catch(_){} } }catch(e){}
+        if(env.rev>lsSeen){   // the internal copy is newer (localStorage missed writes): merge it in, do not replace
+          var T=stateOf(env.a,env.n);
+          if(T.accounts.length){ skipCommit=false; reconcile(T,env.rev,'idb-adopt',baseLs); }
+          if(env.rev>memRev) memRev=env.rev;
+          lsSeen=lsSeen; // ls is rewritten by the apply above (or by the next save)
+        }
+        return;
+      }
+      return getLegacy().then(function(rec){   // one-time migration from the old clock-based mirror (read only)
+        if(!rec||!rec.json) return;
+        var mark=parseInt(lsGet(MARK)||'0',10)||0;
+        if(rec.savedAt<=mark) return;
+        var st=pj(rec.json); if(!st||!Array.isArray(st.accounts)||!st.accounts.length) return;
+        reconcile({accounts:st.accounts,activeAccountId:st.activeAccountId||activeAccountId,notes:notes},memRev,'legacy-migrate',baseLs);
+      });
+    }).catch(function(e){ idbErr=String(e&&e.name||e); }).then(function(){
+      if(!memRev) memRev=1;
+      finish();
       setTimeout(function(){ try{ if(typeof cloudUser!=='undefined'&&cloudUser&&cloudDb&&serverCacheReady()) pushToCloud({auto:true}); }catch(e){} },4000);
-    }).catch(function(){}).then(finish);
+    });
   }
   (function wait(n){ if(typeof applyMergedStateLocally==='function'&&typeof renderDashboard==='function') adopt(); else if(n<100) setTimeout(function(){ wait(n+1); },100); })(0);
+
+  // another tab came to the foreground / wrote: pick up its changes when this tab is idle
+  function refreshFromOthers(){
+    if(!ready||applying||busy) return;
+    getEnv().then(function(env){
+      if(!env||env.rev<=idbSeen) return;
+      if(env.rev>idbSeen){ var T=stateOf(env.a,env.n); if(T.accounts.length){ skipCommit=true; try{ reconcile(T,env.rev,'idb-refresh',baseIdb); } finally{ skipCommit=false; } idbSeen=env.rev; baseIdb={a:env.a,n:env.n}; } }
+    }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) refreshFromOthers(); });
+  window.addEventListener('focus',refreshFromOthers);
+
+  // ---------- recovery branches ----------
+  function restoreBranch(b){
+    var added=0, copies=0;
+    (b.lost||[]).forEach(function(l){
+      if(l.kind==='trade'||l.kind==='openPosition'){
+        var acc=accounts.find(function(x){ return x.id===l.scope; })||getActiveAccount(); if(!acc) return;
+        var key=l.kind==='trade'?'trades':'openPositions'; acc[key]=acc[key]||[];
+        var rec=Object.assign({},l.rec);
+        if(acc[key].some(function(x){ return x.id===rec.id; })){ rec.id=uid(); copies++; } else added++;
+        acc[key].push(rec);
+      } else if(l.kind==='note'){
+        var rn=Object.assign({},l.rec); if(notes.some(function(x){ return x.id===rn.id; })){ rn.id=uid(); copies++; } else added++; notes.push(rn);
+      }
+    });
+    var act=getActiveAccount(); if(act){ trades=act.trades; openPositions=act.openPositions; }
+    syncActiveAccountTrades(); syncActiveAccountPositions(); syncNotes();
+    try{ renderDashboard(); renderJournal(); renderOpenPositions(); renderNotes(); }catch(e){}
+    b.restoredAt=Date.now(); return markBranch(b).then(function(){ return {added:added,copies:copies}; });
+  }
+
+  // ---------- cloud merge: the version that LOSES a last-writer-wins conflict is kept in a recovery branch ----------
+  // (the sync logic itself is unchanged; this only records what mergeItemsById is about to discard)
+  var seenConf=new Set();
+  function hs(str){ var h=5381; for(var i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))|0; return h; }
+  function core(x){ var c=Object.assign({},x); delete c.accountId; return JSON.stringify(c); }
+  function kindOf(x){ return (x.pair!==undefined||x.result!==undefined||x.pl!==undefined)?'trade':(x.entryPrice!==undefined&&x.result===undefined?'openPosition':'note'); }
+  function recordConflicts(l,sv,out){
+    var lm=byId(l), sm=byId(sv), om=byId(out), lost=[];
+    om.forEach(function(chosen,id){ var a=lm.get(id), b=sm.get(id); if(!a||!b) return;
+      var loser = (chosen===a)?b:(chosen===b?a:null); if(!loser||core(a)===core(b)) return;
+      var key=id+':'+hs(core(loser)); if(seenConf.has(key)) return; seenConf.add(key);
+      lost.push({kind:kindOf(loser),scope:loser.accountId||chosen.accountId||'',id:id,rec:loser});
+    });
+    if(lost.length) putBranch(lost,'cloud-merge-lww');
+  }
+  var oMI=window.mergeItemsById;
+  if(typeof oMI==='function') window.mergeItemsById=function(l,sv){ var r=oMI.apply(this,arguments); try{ recordConflicts(l,sv,r); }catch(e){} return r; };
 
   // remember when the cloud refuses us because of the daily quota
   var ow=console.warn;
@@ -11865,8 +12148,21 @@ window.seaOpenSearch = open;
   function build(){
     var sec=document.getElementById('recoverSection'); if(!sec||document.getElementById('sbDiag')) return;
     var d=document.createElement('div'); d.className='panel settings-section'; d.id='sbDiag';
-    d.innerHTML='<h3><span>حالة الحفظ والمزامنة</span></h3><div class="settings-sub">تشخيص بسيط يوضح أين حُفظت بياناتك فعلاً.</div><div id="sbDiagBody" style="font-size:13px;line-height:2"></div>';
+    d.innerHTML='<h3><span>حالة الحفظ والمزامنة</span></h3><div class="settings-sub">تشخيص بسيط يوضح أين حُفظت بياناتك فعلاً.</div><div id="sbDiagBody" style="font-size:13px;line-height:1.9"></div><div id="sbBranchBox" style="margin-top:8px"></div>';
     sec.parentNode.insertBefore(d,sec);
+  }
+  function paintBranches(){
+    var box=document.getElementById('sbBranchBox'); if(!box) return;
+    listBranches().then(function(l){
+      var open=l.filter(function(b){ return !b.restoredAt; });
+      if(!open.length){ box.innerHTML=''; return; }
+      box.innerHTML='<div><b>تعديلات متعارضة محفوظة للاسترجاع: '+open.length+'</b></div>'+open.map(function(b){
+        return '<div style="margin-top:4px">'+fmt(b.at)+' — '+b.lost.length+' سجل <button class="btn-secondary" type="button" data-sbrestore="'+b.id+'">استرجاع</button></div>'; }).join('');
+      box.querySelectorAll('[data-sbrestore]').forEach(function(btn){ btn.addEventListener('click',function(){
+        var b=open.find(function(x){ return x.id===btn.getAttribute('data-sbrestore'); }); if(!b) return;
+        restoreBranch(b).then(function(r){ toast('تم استرجاع '+r.added+' سجل'+(r.copies?(' ونسخ '+r.copies+' سجل متعارض كنسخ جديدة'):'')); paintBranches(); });
+      }); });
+    }).catch(function(){});
   }
   function paint(){
     build(); var b=document.getElementById('sbDiagBody'); if(!b) return;
@@ -11877,10 +12173,14 @@ window.seaOpenSearch = open;
       '<div>الإنترنت: <b>'+(navigator.onLine?'متصل':'غير متصل')+'</b></div>'+
       '<div>حجم التخزين المحلي المستخدم: <b>'+lsKB()+' ك.ب</b> (الحد التقريبي 5000)</div>'+
       '<div>آخر حفظ في التخزين المحلي: <b>'+fmt(lastLs||parseInt(localStorage.getItem(MARK)||'0',10))+'</b> — '+ls+'</div>'+
-      '<div>آخر حفظ في النسخة الاحتياطية الداخلية: <b>'+fmt(lastIdb)+'</b>'+(idbErr?' — خطأ: '+idbErr:'')+'</div>';
+      '<div>آخر حفظ في النسخة الاحتياطية الداخلية: <b>'+fmt(lastIdb)+'</b>'+(idbErr?' — خطأ: '+idbErr:'')+'</div>'+
+      '<div>رقم المراجعة: <b>'+memRev+'</b></div>';
+    paintBranches();
   }
   setInterval(paint,2000); setTimeout(paint,800);
-  window.__sbMirror={get:get,paint:paint};
+  window.__sbMirror={log:function(){ return LOG.slice(); },get:getEnv,paint:paint,branches:listBranches,restoreBranch:restoreBranch,mergeState:mergeState,
+    status:function(){ return {memRev:memRev,lsSeen:lsSeen,idbSeen:idbSeen,idbErr:idbErr,ready:ready}; },
+    flush:function(){ return new Promise(function(r){ (function w(n){ if(!busy&&!dirty&&!pending||n>100) r(); else setTimeout(function(){ w(n+1); },50); })(0); }); }};
 })();
 </script>
 <script>
@@ -11944,7 +12244,7 @@ window.seaOpenSearch = open;
 (function(){
   var KEY='mrmahmood_pending_deletes_v1', P=[], REM={}, TOMB={};
   try{ P=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){}
-  var cutoff=Date.now()-30*86400000; P=P.filter(function(x){ return x&&x.id&&x.at>cutoff; });
+  P=P.filter(function(x){ return x&&x.id; });   // fix D6: a pending delete never expires by age; it is dropped only when the cloud confirms it
   function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} }
   function has(id){ if(REM[id]) return true; if(TOMB[id]){ if(Date.now()-TOMB[id]<600000) return true; delete TOMB[id]; } for(var i=0;i<P.length;i++) if(P[i].id===id) return true; return false; }
   function drop(id){ P=P.filter(function(x){ return x.id!==id; }); save(); }

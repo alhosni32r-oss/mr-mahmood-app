@@ -1,0 +1,371 @@
+{
+ "phase": "P0",
+ "startedAt": "2026-12-23T18:51:34.537Z",
+ "finishedAt": "2026-12-23T18:52:46.055Z",
+ "chrome": "158.0.8127.107",
+ "node": "v22.23.5",
+ "platform": "linux 6.18.44-fc-v5705",
+ "appFileSha256": "ea6c4e39a9943ee73a5d54f87a57caeb1eb3015582b6a6826dfe004435d797e4",
+ "externalHostsAbortedNeverContacted": [
+  "cdnjs.cloudflare.com",
+  "fonts.googleapis.com",
+  "www.gstatic.com"
+ ],
+ "summary": {
+  "PASS": 12,
+  "FAIL (defect confirmed)": 11,
+  "UNEXPECTED": 0,
+  "NOT RUN": 0
+ },
+ "results": [
+  {
+   "id": "P0-01a",
+   "title": "IndexedDB mirror contains the notes",
+   "expected": "DEFECT",
+   "defect": "D1 notes are not mirrored",
+   "assertionHeld": false,
+   "evidence": {
+    "noteInMemory": [
+     "note-A"
+    ],
+    "noteInLocalStorage": [
+     "note-A"
+    ],
+    "mirrorKeys": null
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-01b",
+   "title": "a note survives restart when localStorage fails but IndexedDB works",
+   "expected": "DEFECT",
+   "defect": "D1 notes are not mirrored",
+   "assertionHeld": false,
+   "evidence": {
+    "notesAfterRestart": [
+     "note-base"
+    ],
+    "tradesAfterRestart": 2,
+    "toastsDuringFault": [
+     "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعداد",
+     "تم حفظ الصفقة بنجاح",
+     "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعداد",
+     "التخزين المحلي ممتلئ — لم يُحفظ هذا التغيير في هذا الجهاز (غ",
+     "لم يُحفظ محلياً — لم يُحدَّث ملف الحفظ التلقائي. استخدم زر «",
+     "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعداد",
+     "التخزين المحلي ممتلئ — لم يتم حفظ الملاحظة في المتصفح. اربط ",
+     "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعداد"
+    ]
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-02",
+   "title": "newest data wins after the device clock moved back (localStorage failed, IndexedDB ok)",
+   "expected": "DEFECT",
+   "defect": "D2 restore decided by device clock",
+   "assertionHeld": false,
+   "evidence": {
+    "idbHadNewest": true,
+    "idbSavedAt": 1798048309629,
+    "mark": "1798051907486",
+    "afterRestartName": "BASE",
+    "afterRestartTrades": 1
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-03",
+   "title": "two tabs each save a trade -> both trades survive",
+   "expected": "DEFECT",
+   "defect": "D4 lost update across tabs",
+   "assertionHeld": false,
+   "evidence": {
+    "tradesInStorageAfterBothSaved": 1,
+    "tradesAfterReload": 1,
+    "tabAMemoryAtEnd": 1
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-04",
+   "title": "saving a trade does not write the legacy key mrmahmood_trades_v1",
+   "expected": "DEFECT",
+   "defect": "N1 legacy writer still active",
+   "assertionHeld": false,
+   "evidence": {
+    "legacyKeyBefore": null,
+    "legacyKeyAfter": 1,
+    "note": "static call sites: see P0-S3"
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-05a",
+   "title": "N2: recovery scan finds a trade stored in an account that exists only in the accounts key",
+   "expected": "DEFECT",
+   "defect": "N2 scan reads the accounts key as an array",
+   "assertionHeld": false,
+   "evidence": {
+    "reasonProof": {
+     "accountsKeyIsArray": false,
+     "accountsKeyType": "object",
+     "topLevelKeys": [
+      "accounts",
+      "activeAccountId"
+     ]
+    },
+    "scanFoundTrade": false,
+    "scanOutput": "سجّل الدخول للمزامنة السحابية أولاً ليشمل البحث السحابة. بحثت في هذا الجهاز فقط.\n\nلا توجد صفقات مفقودة في هذا الجهاز. السحابة لم تُفحص بعد.",
+    "source": "index.html recover IIFE: Array.isArray(stored) ? ... : []"
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-05b",
+   "title": "control: recovery scan finds the same trade when it is in the legacy trades key",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "scanFoundTrade": true,
+    "scanOutput": "سجّل الدخول للمزامنة السحابية أولاً ليشمل البحث السحابة. بحثت في هذا الجهاز فقط.\n\nصفقات لا تظهر في حساباتك: صفقة واحدة، من 2026-12-02 إلى 2026-12-02.\n\nاسترجاعها إلى الحساب «الحساب الرئيسي»"
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-06a",
+   "title": "delete records older than 30 days are still remembered after restart",
+   "expected": "DEFECT",
+   "defect": "D6 tombstones expire by device clock after 30 days",
+   "assertionHeld": false,
+   "evidence": {
+    "remembered": [
+     "del-1d"
+    ]
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-06b",
+   "title": "a deleted record is not merged back from a stale copy (31 days old tombstone)",
+   "expected": "DEFECT",
+   "defect": "D6 deleted record resurrects after 31 days",
+   "assertionHeld": false,
+   "evidence": {
+    "back31": [
+     "del-31d"
+    ],
+    "back1": []
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-06c",
+   "title": "control: a delete record younger than 30 days blocks the merge",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "mergedBack": []
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-06d",
+   "title": "import analysis flags a file record whose delete is 31 days old",
+   "expected": "DEFECT",
+   "defect": "D6 known-deleted evidence is lost after 30 days",
+   "assertionHeld": false,
+   "evidence": {
+    "ok": true,
+    "knownDeleted": [
+     "trade:del-1d"
+    ],
+    "added": [
+     "trade:del-31d",
+     "trade:del-1d"
+    ]
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-07a",
+   "title": "real quota exceeded: no \"trade saved\" success message is shown",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "filledKeys": 67,
+    "toasts": [
+     "التخزين المحلي ممتلئ — لم يُحفظ هذا التغيير في هذا الجهاز (غالباً بسبب صورة كبير",
+     "التخزين المحلي ممتلئ — لم يُحفظ هذا التغيير في هذا الجهاز (غالباً بسبب صورة كبير",
+     "لم يُحفظ محلياً — لم يُحدَّث ملف الحفظ التلقائي. استخدم زر «تصدير البيانات» للاح",
+     "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعدادات لمتابعة الحفظ الت"
+    ]
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-07b",
+   "title": "real quota exceeded: a failure message is shown",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "toasts": [
+     "التخزين المحلي ممتلئ — لم يُحفظ هذا التغيير في هذا الجهاز (غالباً بسبب صورة كبير",
+     "التخزين المحلي ممتلئ — لم يُحفظ هذا التغيير في هذا الجهاز (غالباً بسبب صورة كبير",
+     "لم يُحفظ محلياً — لم يُحدَّث ملف الحفظ التلقائي. استخدم زر «تصدير البيانات» للاح",
+     "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعدادات لمتابعة الحفظ الت"
+    ]
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-07c",
+   "title": "real quota exceeded: the auto-save file is NOT updated",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "fileUnchanged": true,
+    "fileHadContent": true
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-07d",
+   "title": "real quota exceeded: the message matches where the data really is (IndexedDB holds the trade)",
+   "expected": "DEFECT",
+   "defect": "message says \"not saved on this device\" although the IndexedDB mirror holds it",
+   "assertionHeld": false,
+   "evidence": {
+    "toastClaimsNotSavedOnDevice": true,
+    "idbMirrorHasNewTrade": true,
+    "idbTrades": 2
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-07e",
+   "title": "real quota exceeded: the trade survives a restart (recovered from IndexedDB)",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "tradesAfterRestart": 2
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-07f",
+   "title": "real quota exceeded: a note added while full survives a restart",
+   "expected": "DEFECT",
+   "defect": "D1 notes are not mirrored",
+   "assertionHeld": false,
+   "evidence": {
+    "noteFailureMessageShown": true,
+    "notesAfterRestart": []
+   },
+   "status": "FAIL (defect confirmed)"
+  },
+  {
+   "id": "P0-07g",
+   "title": "storage unavailable at start (every localStorage write throws): no success message, data still restorable",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "toasts": [
+     "لم يُحفظ محلياً — لم يُحدَّث ملف الحفظ التلقائي. استخدم زر «تصدير البيانات» للاح",
+     "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعدادات لمتابعة الحفظ الت"
+    ],
+    "successShown": false,
+    "tradeInMemory": 1,
+    "tradeInIdbMirror": 1
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-S1",
+   "title": "static: no await / timer / fetch / crypto inside an IndexedDB transaction window (heuristic)",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "counts": {
+     "txnSites": 6,
+     "flagged": 0,
+     "keys": 0
+    },
+    "newSitesVsBaseline": [],
+    "sitesRemovedVsBaseline": []
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-S2",
+   "title": "static: success toasts not visibly gated on a save result — no NEW ungated site (heuristic)",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "counts": {
+     "successToasts": 15,
+     "ungated": 11,
+     "ungatedKeys": 11
+    },
+    "newSitesVsBaseline": [],
+    "sitesRemovedVsBaseline": []
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-S3",
+   "title": "static: legacy trades-key writers — no NEW site",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "counts": {
+     "sites": 8,
+     "keys": 8
+    },
+    "newSitesVsBaseline": [],
+    "sitesRemovedVsBaseline": []
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-S4",
+   "title": "static: raw save calls / localStorage write sites — no NEW site outside the baseline",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "counts": {
+     "sites": 37,
+     "rawSaveCallsOutsideGate": 7,
+     "keys": 37
+    },
+    "newSitesVsBaseline": [],
+    "sitesRemovedVsBaseline": []
+   },
+   "status": "PASS"
+  },
+  {
+   "id": "P0-R1",
+   "title": "regression: tests/phase57/autosave.test.js (45 unit tests of 5.7/5.7.1)",
+   "expected": "PASS",
+   "defect": null,
+   "assertionHeld": true,
+   "evidence": {
+    "tapPass": 45,
+    "tapFail": 0,
+    "exitCode": 0
+   },
+   "status": "PASS"
+  }
+ ]
+}
