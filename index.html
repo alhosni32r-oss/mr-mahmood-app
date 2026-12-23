@@ -11770,26 +11770,29 @@ window.seaOpenSearch = open;
    falls back to the old full listener. */
 (function(){
   var KINDS=['trades','positions','notes'], V=2;
-  var OVERLAP=120000, RETAIN=30*864e5, FULL_EVERY=7*864e5, VERIFY_EVERY=6*36e5;
-  var STATS=window.__incStats={mode:{},reads:{},fallbacks:0,verifies:0,lastError:''};
+  var OVERLAP=120000, RETAIN=30*864e5, FULL_EVERY=7*864e5, VERIFY_EVERY=30*6e4, SKEW=72*36e5;
+  var STATS=window.__incStats={mode:{},reads:{},fallbacks:0,verifies:0,lastError:'',legacyWrites:0};
   var DBN='mrmahmood_sync_v2';
   function idb(){ return new Promise(function(res,rej){ try{ var r=indexedDB.open(DBN,1); r.onupgradeneeded=function(){ r.result.createObjectStore('kv'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); }
   function kget(k){ return idb().then(function(d){ return new Promise(function(res,rej){ var q=d.transaction('kv').objectStore('kv').get(k); q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; }); }); }
   function kset(k,v){ return idb().then(function(d){ return new Promise(function(res,rej){ var t=d.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=function(){ res(); }; t.onerror=function(){ rej(t.error); }; }); }); }
   function ms(v){ if(v==null) return 0; if(typeof v==='number') return v; if(typeof v.toMillis==='function') return v.toMillis(); if(v.seconds!=null) return v.seconds*1000+Math.floor((v.nanoseconds||0)/1e6); return 0; }
   function kindOfRef(r){ if(!r) return null; if(r.k&&!r.isDoc&&!r.q) return KINDS.indexOf(r.k)>=0?r.k:null; if(r.type==='collection'&&typeof r.path==='string'){ var m=/^users\/[^\/]+\/(trades|positions|notes)$/.exec(r.path); return m?m[1]:null; } if(r.type==='document'&&typeof r.path==='string'){ var m2=/^users\/[^\/]+\/(trades|positions|notes)\/[^\/]+$/.exec(r.path); return m2?m2[1]:null; } if(r.isDoc&&KINDS.indexOf(r.k)>=0) return r.k; return null; }
-  var S=null, saveT=null, tombBroken=false, autoRestarted=false;
-  function fresh(uid){ return {v:V,uid:uid,mirror:{trades:{},positions:{},notes:{}},ts:{trades:{},positions:{},notes:{}},cp:{trades:0,positions:0,notes:0,tomb:0},full:{trades:false,positions:false,notes:false},fullAt:0,wall:Date.now(),verifiedAt:{trades:0,positions:0,notes:0}}; }
-  function persist(now){ if(!S) return; clearTimeout(saveT); saveT=setTimeout(function(){ S.wall=Date.now(); kset('state:'+S.uid,S).catch(function(e){ STATS.lastError='persist: '+(e&&e.message||e); }); }, now?0:800); }
+  var S=null, saveT=null, tombBroken=false, autoRestarted=0;
+  function fresh(uid){ return {v:V,uid:uid,mirror:{trades:{},positions:{},notes:{}},ts:{trades:{},positions:{},notes:{}},cp:{trades:0,positions:0,notes:0,tomb:0},cpU:{trades:0,positions:0,notes:0},full:{trades:false,positions:false,notes:false},fullAt:0,wall:Date.now(),verifiedAt:{trades:0,positions:0,notes:0}}; }
+  function persist(now){ if(!S) return; clearTimeout(saveT); saveT=setTimeout(function(){ if(window.__incFailPersist){ STATS.lastError='persist failed'; return; } S.wall=Date.now(); kset('state:'+S.uid,S).catch(function(e){ STATS.lastError='persist: '+(e&&e.message||e); }); }, now?0:800); }
   function loadState(uid){ if(S&&S.uid===uid) return Promise.resolve(S); return kget('state:'+uid).then(function(v){ S=(v&&v.v===V&&v.uid===uid)?v:fresh(uid); return S; }).catch(function(){ S=fresh(uid); return S; }); }
   function strip(d){ if(!d) return d; var o=Object.assign({},d); delete o.syncedAt; return o; }
   function mkSnap(changes){ var docs=changes.map(function(c){ return c.doc; }); return {size:docs.length,docs:docs,forEach:function(f){ docs.forEach(f); },docChanges:function(){ return changes; },metadata:{fromCache:false,hasPendingWrites:false}}; }
   function mkChange(type,id,data){ return {type:type,doc:{id:id,exists:function(){return true;},data:function(){ return data; }}}; }
+  function noteU(kind,data,pending){ var u=data&&typeof data.updatedAt==='number'?data.updatedAt:0; if(u>(S.cpU[kind]||0)) S.cpU[kind]=u; if(data&&!data.syncedAt&&!pending&&S.mirror[kind]){ /* written by an app version that does not stamp syncedAt */ STATS.legacyWrites++; if(!window.__legacyToastShown){ window.__legacyToastShown=true; try{ showToast('تنبيه: رُصد تعديل من إصدار قديم من التطبيق على جهاز آخر. حدّث التطبيق على كل أجهزتك.'); }catch(e){} } } }
   function uidNow(){ try{ return cloudUser&&cloudUser.uid; }catch(e){ return null; } }
 
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') persist(true); });
   window.addEventListener('pagehide',function(){ persist(true); });
-  var shared={tomb:null};
+  window.__incDebug=function(){ return S; };
+  var shared={tomb:null}, subs={}; // subs: kind -> {emit}
+  window.__incVerifyNow=function(){ try{ Object.keys(subs).forEach(function(k){ subs[k]&&subs[k].verify&&subs[k].verify(); }); }catch(e){} };
   function patch(fm){
     if(!fm||!fm.onSnapshot||!fm.writeBatch||!fm.query||fm.__incPatched) return; fm.__incPatched=true;
     var osn=fm.onSnapshot, wb=fm.writeBatch, odd=fm.deleteDoc;
@@ -11813,7 +11816,6 @@ window.seaOpenSearch = open;
       var r=fm.doc(cloudDb,'users',uid,'meta','clock');
       return fm.setDoc(r,{t:fm.serverTimestamp()}).then(function(){ return fm.getDoc(r); }).then(function(s){ var t=ms(s.data&&s.data().t); if(!t) throw new Error('no server time'); return t; });
     }
-    var subs={}; // kind -> {emit}
     function ensureTomb(uid,onFirst){
       var sh=shared.tomb; if(sh&&sh.uid===uid){ sh.n++; if(sh.ready) onFirst(); else sh.waiters.push(onFirst); return sh; }
       sh=shared.tomb={uid:uid,n:1,ready:false,waiters:[onFirst],unsub:null};
@@ -11846,7 +11848,7 @@ window.seaOpenSearch = open;
             var out=[];
             snap.docChanges().forEach(function(c){ var id=c.doc.id, data=c.doc.data({serverTimestamps:'estimate'}), t=ms(data&&data.syncedAt);
               STATS.reads[kind]=(STATS.reads[kind]||0)+1;
-              if(c.type==='removed'){ delete S.mirror[kind][id]; delete S.ts[kind][id]; } else { S.mirror[kind][id]=strip(data); S.ts[kind][id]=t; if(!(c.doc.metadata&&c.doc.metadata.hasPendingWrites)&&t>S.cp[kind]) S.cp[kind]=t; }
+              if(c.type==='removed'){ delete S.mirror[kind][id]; delete S.ts[kind][id]; } else { S.mirror[kind][id]=strip(data); S.ts[kind][id]=t; if(!(c.doc.metadata&&c.doc.metadata.hasPendingWrites)&&t>S.cp[kind]) S.cp[kind]=t; var u0=data&&typeof data.updatedAt==='number'?data.updatedAt:0; if(u0>(S.cpU[kind]||0)) S.cpU[kind]=u0; }
               out.push(mkChange(c.type,id,strip(data)));
             });
             if(!firstDone){ firstDone=true; if(base){ S.cp[kind]=Math.max(S.cp[kind],base); S.full[kind]=true; S.verifiedAt[kind]=Date.now(); if(KINDS.every(function(k){ return S.full[k]; })&&!S.fullAt) S.fullAt=Date.now(); S.cp.tomb=Math.max(S.cp.tomb,base); } }
@@ -11860,9 +11862,13 @@ window.seaOpenSearch = open;
       }
       function incMode(){
         STATS.mode[kind]='incremental';
-        var firstKind=false, firstTomb=false, gated=false, gate=function(){ if(!(firstKind&&firstTomb)||dead) return;
-          var all=Object.keys(S.mirror[kind]).map(function(id){ return mkChange('added',id,S.mirror[kind][id]); });
-          sub.ready=true; gated=true; cb(mkSnap(all)); verify(); };
+        var firstKind=false, firstU=false, firstTomb=false, gated=false, gating=false, gate=function(){ if(!(firstKind&&firstU&&firstTomb)||dead) return;
+          if(gating) return; gating=true;
+          // never hand out the first snapshot before the server's document count agrees with the mirror
+          openCount(function(res,n,m){ if(dead) return;
+            if(res==='mismatch'){ STATS.fallbacks++; STATS.lastError='count mismatch at open '+kind+' server='+n+' mirror='+m; dead2(); fullMode('count mismatch at open'); return; }
+            var all=Object.keys(S.mirror[kind]).map(function(id){ return mkChange('added',id,S.mirror[kind][id]); }); // taken now, after everything that arrived while we checked
+            sub.ready=true; gated=true; cb(mkSnap(all)); verify(); }); };
         tombHeld=true; ensureTomb(uid,function(failed){ if(failed){ if(!dead){ dead2(); fullMode('tombstone listener failed'); } return; } firstTomb=true; gate(); });
         var q=fm.query(ref,fm.where('syncedAt','>',TS(Math.max(0,S.cp[kind]-OVERLAP))));
         var u=inner(q,function(snap){
@@ -11871,22 +11877,46 @@ window.seaOpenSearch = open;
             STATS.reads[kind]=(STATS.reads[kind]||0)+1;
             if(c.type==='removed'){ if(sub.ready){ delete S.mirror[kind][id]; delete S.ts[kind][id]; out.push(mkChange('removed',id,null)); } return; }
             if(shared.tomb===null&&false) return;
-            S.mirror[kind][id]=strip(data); S.ts[kind][id]=t; if(!(c.doc.metadata&&c.doc.metadata.hasPendingWrites)&&t>S.cp[kind]) S.cp[kind]=t;
+            S.mirror[kind][id]=strip(data); S.ts[kind][id]=t; if(!(c.doc.metadata&&c.doc.metadata.hasPendingWrites)&&t>S.cp[kind]) S.cp[kind]=t; noteU(kind,data,true);
             out.push(mkChange(sub.ready?c.type:'added',id,strip(data)));
           });
           persist(); if(!firstKind){ firstKind=true; gate(); } else if(out.length&&gated) emit(out);
         },function(e){ if(err) err(e); });
         unsubs.push(u);
+        // second net: documents written by an older app version carry no syncedAt, but they do carry updatedAt
+        var qU=fm.query(ref,fm.where('updatedAt','>',Math.max(0,(S.cpU[kind]||0)-SKEW)));
+        var u2=inner(qU,function(snap){
+          var out=[];
+          snap.docChanges().forEach(function(c){ if(c.type==='removed') return; var id=c.doc.id, data=c.doc.data({serverTimestamps:'estimate'}); var pend=c.doc.metadata&&c.doc.metadata.hasPendingWrites;
+            STATS.reads[kind+'_U']=(STATS.reads[kind+'_U']||0)+1; noteU(kind,data,pend);
+            var cur=S.mirror[kind][id], nd=strip(data); if(cur&&JSON.stringify(cur)===JSON.stringify(nd)) return;
+            S.mirror[kind][id]=nd; S.ts[kind][id]=ms(data&&data.syncedAt)||S.ts[kind][id]||0; out.push(mkChange(sub.ready?'modified':'added',id,nd));
+          });
+          if(out.length) persist(); if(!firstU){ firstU=true; gate(); } else if(out.length&&gated) emit(out);
+        },function(e){ if(err) err(e); });
+        unsubs.push(u2);
         function dead2(){ unsubs.splice(0).forEach(function(f){ try{ f(); }catch(e){} }); if(tombHeld){ tombHeld=false; releaseTomb(); } }
+        function openCount(done){
+          if(!fm.getCountFromServer) return done('skip');
+          var fin=false, finish=function(r,n,m){ if(fin) return; fin=true; done(r,n,m); };
+          setTimeout(function(){ finish('skip'); },3500); // offline / slow: carry on with the local mirror
+          var run=function(retry){ fm.getCountFromServer(ref).then(function(r){ STATS.verifies++; var n=r.data().count, m=Object.keys(S.mirror[kind]).length;
+            if(n===m){ S.verifiedAt[kind]=Date.now(); return finish('ok'); }
+            if(retry){ setTimeout(function(){ run(false); },1200); return; }
+            finish('mismatch',n,m); }).catch(function(e){ STATS.lastError='open count: '+(e&&e.code||e); finish('skip'); }); };
+          run(true);
+        }
+        sub.verify=function(){ verify(); };
         function verify(){
-          if(Date.now()-(S.verifiedAt[kind]||0)<VERIFY_EVERY||!fm.getCountFromServer) return;
+          if(!fm.getCountFromServer) return;
+          if(sub.vt) clearInterval(sub.vt); sub.vt=setInterval(function(){ if(!dead&&document.visibilityState==='visible'&&navigator.onLine) verify(); },VERIFY_EVERY);
           var check=function(retry){ fm.getCountFromServer(ref).then(function(r){
             STATS.verifies++; var n=r.data().count, m=Object.keys(S.mirror[kind]).length;
             if(n===m){ S.verifiedAt[kind]=Date.now(); persist(); return; }
             if(retry){ setTimeout(function(){ check(false); },4000); return; }
             STATS.fallbacks++; STATS.lastError='count mismatch '+kind+' server='+n+' mirror='+m;
             S.full[kind]=false; S.cp[kind]=0; persist(true);
-            if(!autoRestarted&&!dead){ autoRestarted=true; try{ startCloudSync(cloudUser.uid); }catch(e){} }
+            if(!dead&&Date.now()-autoRestarted>600000){ autoRestarted=Date.now(); try{ startCloudSync(cloudUser.uid); }catch(e){} }
           }).catch(function(e){ STATS.lastError='verify: '+(e&&e.code||e); }); };
           check(true);
         }
@@ -11897,7 +11927,7 @@ window.seaOpenSearch = open;
         if(ok){ incMode(); } else { fullMode(!uid?'no uid':tombBroken?'rules':!S.full[kind]?'first run':(Date.now()-S.wall>=RETAIN?'checkpoint too old':'periodic full refresh')); if(S.fullAt&&Date.now()-S.fullAt>=FULL_EVERY) S.fullAt=0; }
       });
       subs[kind]=sub;
-      return function(){ dead=true; unsubs.splice(0).forEach(function(f){ try{ f(); }catch(e){} }); if(tombHeld){ tombHeld=false; releaseTomb(); } if(subs[kind]===sub) delete subs[kind]; };
+      return function(){ dead=true; if(sub.vt) clearInterval(sub.vt); unsubs.splice(0).forEach(function(f){ try{ f(); }catch(e){} }); if(tombHeld){ tombHeld=false; releaseTomb(); } if(subs[kind]===sub) delete subs[kind]; };
     };
   }
   /* patch the Firebase object the moment it is assigned, so no listener can start before it */
