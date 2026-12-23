@@ -1,20 +1,20 @@
 {
  "phase": "P0",
- "startedAt": "2026-12-23T19:38:10.765Z",
- "finishedAt": "2026-12-23T19:41:17.009Z",
+ "startedAt": "2026-12-23T20:06:02.062Z",
+ "finishedAt": "2026-12-23T20:09:07.914Z",
  "chrome": "158.0.8127.107",
  "node": "v22.23.5",
  "platform": "linux 6.18.44-fc-v5705",
- "appFileSha256": "3b46e718be5f0f00769035878317e1c99acf5e023646236fe59ef6de22c2c5f7",
+ "appFileSha256": "3e63481a6c30486b0187c30c9c1ef00f1edfabe599734b61402813a1cd25a3c1",
  "externalHostsAbortedNeverContacted": [
   "cdnjs.cloudflare.com",
   "fonts.googleapis.com",
   "www.gstatic.com"
  ],
  "summary": {
-  "PASS": 41,
+  "PASS": 39,
   "FAIL (defect confirmed)": 0,
-  "UNEXPECTED": 0,
+  "UNEXPECTED": 2,
   "NOT RUN": 0
  },
  "results": [
@@ -73,7 +73,7 @@
    "assertionHeld": true,
    "evidence": {
     "idbHadNewest": true,
-    "idbSavedAt": 1798051105923,
+    "idbSavedAt": 1798052777370,
     "mark": null,
     "afterRestartName": "NEWEST-EDIT",
     "afterRestartTrades": 2
@@ -482,8 +482,8 @@
    "assertionHeld": true,
    "evidence": {
     "notes": [
-     "nA",
-     "nB"
+     "nB",
+     "nA"
     ]
    },
    "status": "PASS"
@@ -658,17 +658,19 @@
    "title": "static: success toasts not visibly gated on a save result — no NEW ungated site (heuristic)",
    "expected": "PASS",
    "defect": null,
-   "assertionHeld": true,
+   "assertionHeld": false,
    "evidence": {
     "counts": {
-     "successToasts": 14,
-     "ungated": 5,
-     "ungatedKeys": 5
+     "successToasts": 16,
+     "ungated": 6,
+     "ungatedKeys": 6
     },
-    "newSitesVsBaseline": [],
+    "newSitesVsBaseline": [
+     "proceed :: if(st && !st.idbErr && st.idbSeen > 0) showToast(_importL('تم الاستيراد وحُفظ في النسخة الداخلية فقط (التخزين الرئيسي ممتلئ) — صدّر بياناتك "
+    ],
     "sitesRemovedVsBaseline": []
    },
-   "status": "PASS"
+   "status": "UNEXPECTED: regression"
   },
   {
    "id": "P0-S3",
@@ -691,17 +693,23 @@
    "title": "static: raw save calls / localStorage write sites — no NEW site outside the baseline",
    "expected": "PASS",
    "defect": null,
-   "assertionHeld": true,
+   "assertionHeld": false,
    "evidence": {
     "counts": {
      "sites": 38,
      "rawSaveCallsOutsideGate": 7,
      "keys": 38
     },
-    "newSitesVsBaseline": [],
-    "sitesRemovedVsBaseline": []
+    "newSitesVsBaseline": [
+     "call [gated] proceed :: const savedOk = localSaveSucceeded(saveAccountsToStorage());",
+     "ls-write 'mrmahmood_pre_import_backup_v1' in proceed"
+    ],
+    "sitesRemovedVsBaseline": [
+     "call [gated] ex :: const savedOk = localSaveSucceeded(saveAccountsToStorage());",
+     "ls-write 'mrmahmood_pre_import_backup_v1' in ex"
+    ]
    },
-   "status": "PASS"
+   "status": "UNEXPECTED: regression"
   },
   {
    "id": "P0-R1",

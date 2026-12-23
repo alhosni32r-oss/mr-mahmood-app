@@ -4861,6 +4861,28 @@ function analyzeImportPayload(data){
            total:{ added:diff.added.length, changed:diff.changed.length, removed:diff.removed.length, same:diff.same } };
 }
 
+// Step 2: import merge. Returns a copy of the file payload that also contains every account / trade / position / note
+// that exists only on this device (matched by id). The file's own version wins when both have the same id.
+function mergeKeepingLocalOnly(data){
+  const out = JSON.parse(JSON.stringify(data));
+  if(!out || !Array.isArray(out.accounts)) return data;
+  const fileAcc = new Map(out.accounts.map(a => [String(a.id), a]));
+  for(const a of accounts){
+    const f = fileAcc.get(String(a.id));
+    if(!f){ out.accounts.push(JSON.parse(JSON.stringify(a))); continue; }
+    for(const key of ['trades','openPositions']){
+      const have = new Set((f[key] || []).map(x => String(x.id)));
+      const extra = (a[key] || []).filter(x => !have.has(String(x.id)));
+      if(extra.length){ f[key] = (f[key] || []).concat(JSON.parse(JSON.stringify(extra))); }
+    }
+  }
+  if(Array.isArray(out.notes)){
+    const have = new Set(out.notes.map(x => String(x.id)));
+    (notes || []).forEach(n => { if(!have.has(String(n.id))) out.notes.push(JSON.parse(JSON.stringify(n))); });
+  }
+  return out;
+}
+
 function applyLoadedPayload(parsed){
   if(Array.isArray(parsed)){
     trades = parsed;
@@ -8987,10 +9009,16 @@ document.getElementById('importFile').addEventListener('change', (e)=>{
       if(!confirm(msg1)) return;
       if(an.total.added > 0 && !confirm(_importL('تحذير: ' + an.total.added + ' سجلاً من الملف غير موجود لديك، وقد تكون حذفتَه سابقاً. سيعود إلى التطبيق ثم يُدفع إلى السحابة عند المزامنة. هل تؤكد؟',
                                                  'Warning: ' + an.total.added + ' record(s) in the file are not in your app and may have been deleted earlier. They will come back and then sync to the cloud. Confirm?'))) return;
-      try{
-        localStorage.setItem('mrmahmood_pre_import_backup_v1', JSON.stringify({ savedAt: new Date().toISOString(), accounts, activeAccountId, notes }));
-      }catch(be){ showToast(t('import.backupFailed')); return; }
-      if(applyLoadedPayload(data)){
+      // Step 2: records that exist only on this device are KEPT unless the person explicitly chooses a full replace.
+      let payload = data;
+      if(!an.legacyArray && an.total.removed > 0){
+        const keepIt = confirm(_importL(
+          'يوجد ' + an.total.removed + ' سجلاً عندك على هذا الجهاز وليس في الملف.\nموافق = الاحتفاظ بها ودمجها مع الملف (موصى به).\nإلغاء = حذفها واستبدال بياناتك بالملف بالكامل.',
+          an.total.removed + ' record(s) exist on this device but not in the file.\nOK = keep them and merge with the file (recommended).\nCancel = delete them and fully replace your data with the file.'));
+        if(keepIt) payload = mergeKeepingLocalOnly(data);
+      }
+      const proceed = () => {
+      if(applyLoadedPayload(payload)){
         const savedOk = localSaveSucceeded(saveAccountsToStorage());
         pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, cloud behavior unchanged)
         if(savedOk) writeToAutoSaveFile();
@@ -9000,10 +9028,32 @@ document.getElementById('importFile').addEventListener('change', (e)=>{
         renderAccountSwitcher();
         renderAccountsSettingsList();
         if(savedOk) showToast(t('toast.dataImported', {n: totalTradesCount(accounts)}));
-        else showToast(_importL('تم تطبيق الاستيراد في الذاكرة فقط ولم يُحفظ محلياً — صدّر بياناتك الآن', 'Import applied in memory only and NOT saved locally — export your data now'));
+        else {
+          // main storage (localStorage) is full or unavailable: tell the truth about the internal database
+          const sb = window.__sbMirror;
+          if(sb && sb.flush && sb.status) sb.flush().then(()=>{
+            const st = sb.status();
+            if(st && !st.idbErr && st.idbSeen > 0) showToast(_importL('تم الاستيراد وحُفظ في النسخة الداخلية فقط (التخزين الرئيسي ممتلئ) — صدّر بياناتك الآن', 'Import saved in the internal copy only (main storage is full) — export your data now'));
+            else showToast(_importL('تم تطبيق الاستيراد في الذاكرة فقط ولم يُحفظ محلياً — صدّر بياناتك الآن', 'Import applied in memory only and NOT saved locally — export your data now'));
+          });
+          else showToast(_importL('تم تطبيق الاستيراد في الذاكرة فقط ولم يُحفظ محلياً — صدّر بياناتك الآن', 'Import applied in memory only and NOT saved locally — export your data now'));
+        }
       } else {
         showToast(t('toast.importError'));
       }
+      };
+      let lsBackupOk = true;
+      try{
+        localStorage.setItem('mrmahmood_pre_import_backup_v1', JSON.stringify({ savedAt: new Date().toISOString(), accounts, activeAccountId, notes }));
+      }catch(be){ lsBackupOk = false; }
+      if(lsBackupOk) proceed();
+      else if(window.__sbMirror && window.__sbMirror.saveImportBackup){
+        // the data is too big for localStorage: keep the backup in the internal database as a recovery branch
+        window.__sbMirror.saveImportBackup().then(ok=>{
+          if(ok){ showToast(_importL('حُفظت نسخة من بياناتك الحالية في قسم الاسترجاع قبل الاستيراد','A copy of your current data was saved in the recovery section before importing')); proceed(); }
+          else showToast(t('import.backupFailed'));
+        });
+      } else showToast(t('import.backupFailed'));
     }catch(err){
       showToast(t('toast.importError'));
     }
@@ -12178,7 +12228,17 @@ window.seaOpenSearch = open;
     paintBranches();
   }
   setInterval(paint,2000); setTimeout(paint,800);
-  window.__sbMirror={log:function(){ return LOG.slice(); },get:getEnv,paint:paint,branches:listBranches,restoreBranch:restoreBranch,mergeState:mergeState,
+  function saveImportBackup(){
+    var lost=[];
+    accounts.forEach(function(a){
+      (a.trades||[]).forEach(function(x){ lost.push({kind:'trade',scope:a.id,id:x.id,rec:x}); });
+      (a.openPositions||[]).forEach(function(x){ lost.push({kind:'openPosition',scope:a.id,id:x.id,rec:x}); });
+    });
+    (notes||[]).forEach(function(x){ lost.push({kind:'note',scope:'',id:x.id,rec:x}); });
+    if(!lost.length) return Promise.resolve(true);
+    return putBranch(lost,'pre-import-backup');
+  }
+  window.__sbMirror={saveImportBackup:saveImportBackup,log:function(){ return LOG.slice(); },get:getEnv,paint:paint,branches:listBranches,restoreBranch:restoreBranch,mergeState:mergeState,
     status:function(){ return {memRev:memRev,lsSeen:lsSeen,idbSeen:idbSeen,idbErr:idbErr,ready:ready}; },
     flush:function(){ return new Promise(function(r){ (function w(n){ if(!busy&&!dirty&&!pending||n>100) r(); else setTimeout(function(){ w(n+1); },50); })(0); }); }};
 })();

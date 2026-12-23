@@ -5,12 +5,13 @@
   "keys": []
  },
  "S2": {
-  "successToasts": 14,
-  "ungated": 5,
+  "successToasts": 16,
+  "ungated": 6,
   "ungatedKeys": [
    "calculateCorrelationForSelectedPair :: showToast(t('corr.apiKeySaved'));",
    "cancel :: if(pcScenarioLinks[idx]){ showToast(t('pc.linkedTap')); return; }",
    "noteU :: function noteU(kind,data,pending){ var u=data&&typeof data.updatedAt==='number'?data.updatedAt:0; if(u>(S.cpU[kind]||0)) S.cpU[kind]=u; if(d",
+   "proceed :: if(st && !st.idbErr && st.idbSeen > 0) showToast(_importL('تم الاستيراد وحُفظ في النسخة الداخلية فقط (التخزين الرئيسي ممتلئ) — صدّر بياناتك ",
    "updateStorageNotes :: if(storageAvailable && trades.length){ showToast(t('toast.dataRestored', {n: trades.length})); }",
    "wirePick :: if(pcRefreshJournal() && pcMsg) showToast(t(pcMsg)); // fix: success is announced only after the journal was really saved"
   ]
@@ -38,8 +39,8 @@
    "call [RAW] fdSave :: else if(typeof saveAccountsToStorage === 'function') saveAccountsToStorage();",
    "call [RAW] initAccounts :: saveAccountsToStorage();",
    "call [RAW] saveRiskLimitToStorage :: try{ saveAccountsToStorage(); }catch(e){} // the envelope carries the risk settings too (see restore on start)",
-   "call [gated] ex :: const savedOk = localSaveSucceeded(saveAccountsToStorage());",
    "call [gated] linkAutoSaveFile :: if(!localSaveSucceeded(saveAccountsToStorage())) return;",
+   "call [gated] proceed :: const savedOk = localSaveSucceeded(saveAccountsToStorage());",
    "call [gated] saveAccountsLocalThenFile :: const ok = localSaveSucceeded(saveAccountsToStorage());",
    "call [gated] syncActiveAccountPositions :: const ok = localSaveSucceeded(saveAccountsToStorage());",
    "call [gated] syncActiveAccountTrades :: const ok = localSaveSucceeded(saveAccountsToStorage());",
@@ -47,7 +48,7 @@
    "ls-write 'mrmahmood_accounts_v1' in save",
    "ls-write 'mrmahmood_corrupt_accounts_v1' in loadAccountsFromStorage",
    "ls-write 'mrmahmood_design_v96' in applyTheme",
-   "ls-write 'mrmahmood_pre_import_backup_v1' in ex",
+   "ls-write 'mrmahmood_pre_import_backup_v1' in proceed",
    "ls-write ACCOUNTS_STORAGE_KEY in saveAccountsToStorage",
    "ls-write CORRELATION_VISIBLE_KEY in saveCorrelationVisibleToStorage",
    "ls-write CORR_API_KEY_STORAGE in saveCorrApiKey",
