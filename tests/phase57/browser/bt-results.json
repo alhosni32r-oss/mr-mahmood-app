@@ -1,0 +1,357 @@
+{
+  "env": {
+    "browser": "Chrome for Testing 158.0.8127.107",
+    "os": "Linux 6.18.44-fc-v5705"
+  },
+  "ranAt": "2026-12-23T17:59:36.268Z",
+  "summary": {
+    "total": 28,
+    "fail": 0
+  },
+  "results": [
+    {
+      "id": "BT-01",
+      "title": "Link a synthetic auto-save file (picker stubbed with a real OPFS handle)",
+      "steps": [
+        "open Settings",
+        "click link button"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "status": "متصل ✓ — يُحفظ تلقائياً في: bt-autosave.json",
+        "dot": "var(--green)",
+        "fileHash": "ff9ff138bb9f7628"
+      }
+    },
+    {
+      "id": "BT-02",
+      "title": "Link status is displayed (connected)",
+      "steps": [
+        "read #autoSaveStatusText / dot"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "text": "متصل ✓ — يُحفظ تلقائياً في: bt-autosave.json",
+        "dot": "var(--green)",
+        "reconnect": "none"
+      }
+    },
+    {
+      "id": "BT-03",
+      "title": "New trade saved via UI reaches the file",
+      "steps": [
+        "Journal > add trade form > submit"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "tradeId": "tlgvnla07",
+        "toast": "تم حفظ الصفقة بنجاح",
+        "fileHash": "954603125c375b5b"
+      }
+    },
+    {
+      "id": "BT-04",
+      "title": "Edited trade reaches the file",
+      "steps": [
+        "click edit",
+        "change P/L 25 -> 40",
+        "submit"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileHash": "2e35955327c574e9"
+      }
+    },
+    {
+      "id": "BT-05",
+      "title": "Account balance change reaches the file",
+      "steps": [
+        "Settings > accounts > balance 2500 + blur"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileHash": "16034ee998696121"
+      }
+    },
+    {
+      "id": "BT-06",
+      "title": "Account rename reaches the file",
+      "steps": [
+        "Settings > accounts > rename + blur"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileHash": "8f4b2de9ff354112"
+      }
+    },
+    {
+      "id": "BT-07",
+      "title": "Add account + switch account reach the file (activeAccountId + accounts)",
+      "steps": [
+        "add account (2 prompts)",
+        "switch back via #accountSwitcher"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "prompts": 2,
+        "fileHash": "1a260c4acfbecfd8"
+      }
+    },
+    {
+      "id": "BT-08",
+      "title": "File content equals app/localStorage state after local saves",
+      "steps": [
+        "compare file vs localStorage"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileHash": "1a260c4acfbecfd8"
+      }
+    },
+    {
+      "id": "BT-09",
+      "title": "Reopen app with linked OLDER file having MORE trades: NOT auto-imported, file untouched, status connected",
+      "steps": [
+        "write stale 60-trade file",
+        "reload",
+        "compare localStorage + file hash"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileUnchangedHash": "01634bb48424b7d1",
+        "status": "متصل ✓ — يُحفظ تلقائياً في: bt-autosave.json"
+      }
+    },
+    {
+      "id": "BT-10",
+      "title": "After reopen, next save writes current state to file (file is export target)",
+      "steps": [
+        "change balance 2600"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileHash": "c26d2921275004b7"
+      }
+    },
+    {
+      "id": "BT-11",
+      "title": "Permission lost (simulated): needs-reconnect shown, local save kept, file unchanged",
+      "steps": [
+        "patch queryPermission -> prompt",
+        "rename account"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "status": "لديك ملف مرتبط سابقاً (bt-autosave.json) — اضغط لاستئناف الحفظ",
+        "toast": "فُقد إذن الكتابة في ملف الحفظ — اضغط «إعادة الاتصال بالملف السابق». بياناتك محفوظة داخل التطبيق"
+      }
+    },
+    {
+      "id": "BT-12",
+      "title": "Permission re-granted via Reconnect: status connected, and reconnect did NOT rewrite the file by itself",
+      "steps": [
+        "click reconnect (requestPermission patched -> granted)"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "status": "متصل ✓ — يُحفظ تلقائياً في: bt-autosave.json"
+      }
+    },
+    {
+      "id": "BT-13",
+      "title": "Retry after re-grant: next save reaches the file",
+      "steps": [
+        "rename account"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileHash": "e65c388d3b85bada"
+      }
+    },
+    {
+      "id": "BT-14",
+      "title": "Write failure (injected): failure message visible, local save kept, file unchanged (swap-file semantics)",
+      "steps": [
+        "patch FileSystemWritableFileStream.write to throw",
+        "change balance 2700"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "status": "تعذّرت الكتابة في الملف (bt-autosave.json) — بياناتك داخل التطبيق سليمة، وسنعيد المحاولة عند الحفظ التالي",
+        "fileUnchanged": "e65c388d3b85bada"
+      }
+    },
+    {
+      "id": "BT-15",
+      "title": "close() failure (injected): not reported as saved, file unchanged",
+      "steps": [
+        "patch close to throw",
+        "change balance 2800"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "status": "تعذّرت الكتابة في الملف (bt-autosave.json) — بياناتك داخل التطبيق سليمة، وسنعيد المحاولة عند الحفظ التالي"
+      }
+    },
+    {
+      "id": "BT-16",
+      "title": "Retry after write failure: status back to connected, file has latest",
+      "steps": [
+        "remove fault",
+        "change balance 2900"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "status": "متصل ✓ — يُحفظ تلقائياً في: bt-autosave.json",
+        "fileHash": "a306bafb73fc3c0a"
+      }
+    },
+    {
+      "id": "BT-17",
+      "title": "Local save FAILS (injected quota) with linked file: file NOT written, warning shown, previous local data intact",
+      "steps": [
+        "patch localStorage.setItem to throw QuotaExceededError",
+        "change balance 3100"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "toast": "لم يُحفظ محلياً — لم يُحدَّث ملف الحفظ التلقائي. استخدم زر «تصدير البيانات» للاحتفاظ بنسخة الآن"
+      }
+    },
+    {
+      "id": "BT-18",
+      "title": "Trade save while local save fails: NO success toast, file untouched",
+      "steps": [
+        "add trade while localStorage failing"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "toast": "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعدادات لمتابعة الحفظ التلقائي"
+      }
+    },
+    {
+      "id": "BT-19",
+      "title": "IndexedDB mirror failure only (injected): localStorage save OK -> file written, no data loss, no crash",
+      "steps": [
+        "patch IDBObjectStore.put (store state) to throw",
+        "change balance 3200"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileHash": "b189a8829ec1d9f2",
+        "pageErrors": []
+      }
+    },
+    {
+      "id": "BT-20",
+      "title": "localStorage AND IndexedDB both failing: file NOT written, user warned",
+      "steps": [
+        "both faults on (after the 15 s warning throttle)",
+        "change balance 3300"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "fileUnchangedBoth": true,
+        "toast": "لم يُحفظ محلياً — لم يُحدَّث ملف الحفظ التلقائي. استخدم زر «تصدير البيانات» للاحتفاظ بنسخة الآن"
+      }
+    },
+    {
+      "id": "BT-21",
+      "title": "Recovery after faults cleared: next save reaches file and localStorage",
+      "steps": [
+        "remove faults",
+        "change balance 3400"
+      ],
+      "classification": "BT",
+      "evidence": {}
+    },
+    {
+      "id": "BT-22",
+      "title": "Import identical file: \"no differences\", no dialogs, no change",
+      "steps": [
+        "setInputFiles identical export"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "toast": "لا فروقات: الملف مطابق لبياناتك الحالية. لم يتغير شيء"
+      }
+    },
+    {
+      "id": "BT-23",
+      "title": "Old file containing a record deleted in the app: import BLOCKED (pending-delete evidence), nothing changes",
+      "steps": [
+        "delete trade via UI",
+        "import old file that still has it"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "deletedId": "tlgvnla07",
+        "toast": "تم إيقاف الاستيراد: الملف يحتوي 1 سجلاً حذفته مؤخراً (مثلاً trade:tlgvnla07). لم يتغير شيء"
+      }
+    },
+    {
+      "id": "BT-24",
+      "title": "File with a record not present locally: summary dialog lists it as undetermined; declining the 2nd warning leaves data unchanged",
+      "steps": [
+        "import file with 1 extra trade",
+        "accept 1st, decline 2nd"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "dialogCount": 2,
+        "firstDialog": "ملخص الاستيراد (يستبدل بيانات هذا الجهاز بمحتوى الملف):\n• الحالي: account=2، trade=1، position=0، note=0\n• الملف: account=2، trade=2، position=0، note=0\n• سيُضاف (1) — لا يمكن معرفة إن كانت حُذفت سابقاً: trade:newFromFile1\n• سيُستبدل بنسخة الملف (0) — لا يُعرف أيّ النسختين أحدث: \n• سيُزال من هذا الجهاز (0) — وقد تعيده المزامنة السحابية إن كان فيها: \n• متطابق (3)\nتُحفظ نسخة من بياناتك الحالية قبل ا"
+      }
+    },
+    {
+      "id": "BT-25",
+      "title": "Accepting both dialogs: applied, pre-import backup stored (equals prior state), file updated after proven local save",
+      "steps": [
+        "import same file again, accept both"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "backupBytes": 665
+      }
+    },
+    {
+      "id": "BT-26",
+      "title": "Duplicate ids and truncated file: import refused, nothing changes, no dialogs",
+      "steps": [
+        "import dup file",
+        "import truncated file"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "toastDup": "تم إيقاف الاستيراد: معرّفات مكررة داخل الملف: trade:t7lrej057",
+        "toastTrunc": "تعذّر قراءة الملف — تأكد أنه ملف JSON صحيح"
+      }
+    },
+    {
+      "id": "BT-27",
+      "title": "No external network contact during the whole run (only 127.0.0.1 allowed; others aborted)",
+      "steps": [
+        "route all non-local requests to abort; list hosts attempted"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "externalHostsAttemptedAndBlocked": [
+          "fonts.googleapis.com",
+          "cdnjs.cloudflare.com",
+          "www.gstatic.com"
+        ],
+        "note": "Firebase host (firestore/googleapis) attempts: none"
+      }
+    },
+    {
+      "id": "BT-28",
+      "title": "No uncaught page errors during the run",
+      "steps": [
+        "pageerror listener"
+      ],
+      "classification": "BT",
+      "evidence": {
+        "pageErrors": []
+      }
+    }
+  ]
+}

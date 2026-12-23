@@ -4275,21 +4275,41 @@ function getActiveAccount(){
 
 // Call this after any mutation that reassigns the `trades` variable itself
 // (delete, import) — push()/sort() mutate in place so they don't need it.
+// 5.7.1: the auto-save FILE is written only after the local save is PROVEN
+// (localStorage write really succeeded). A file failure never undoes a local
+// save, and a local failure is never reported as success. Returns true/false.
+let lastLocalFailNotice = 0;
+function localSaveSucceeded(r){
+  const ok = storageAvailable && r === true;
+  if(!ok && Date.now() - lastLocalFailNotice > 15000){
+    lastLocalFailNotice = Date.now();
+    showToast(_importL('لم يُحفظ محلياً — لم يُحدَّث ملف الحفظ التلقائي. استخدم زر «تصدير البيانات» للاحتفاظ بنسخة الآن',
+                       'Not saved locally — the auto-save file was NOT updated. Use "Export data" to keep a copy now'));
+  }
+  return ok;
+}
+function saveAccountsLocalThenFile(){
+  const ok = localSaveSucceeded(saveAccountsToStorage());
+  if(ok) writeToAutoSaveFile();
+  return ok;
+}
 function syncActiveAccountTrades(){
   const acc = getActiveAccount();
   if(acc) acc.trades = trades;
-  saveAccountsToStorage();
-  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, behavior unchanged)
-  writeToAutoSaveFile();
+  const ok = localSaveSucceeded(saveAccountsToStorage());
+  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, cloud behavior/order unchanged)
+  if(ok) writeToAutoSaveFile();
+  return ok;
 }
 
 // Same pattern as syncActiveAccountTrades(), for the open-positions array.
 function syncActiveAccountPositions(){
   const acc = getActiveAccount();
   if(acc) acc.openPositions = openPositions;
-  saveAccountsToStorage();
-  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, behavior unchanged)
-  writeToAutoSaveFile();
+  const ok = localSaveSucceeded(saveAccountsToStorage());
+  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, cloud behavior/order unchanged)
+  if(ok) writeToAutoSaveFile();
+  return ok;
 }
 
 function initAccounts(){
@@ -4322,8 +4342,7 @@ function switchAccount(id){
   trades = acc.trades;
   openPositions = acc.openPositions;
   document.getElementById('calcBalance').value = acc.balance;
-  saveAccountsToStorage();
-  writeToAutoSaveFile(); // 5.7 (H2): activeAccountId is part of the file payload
+  saveAccountsLocalThenFile(); // 5.7 (H2): activeAccountId is part of the file payload
   renderDashboard();
   renderJournal();
   renderOpenPositions();
@@ -4360,8 +4379,7 @@ function renameAccount(id, newName){
   const acc = accounts.find(a=>a.id === id);
   if(!acc || !newName || !newName.trim()) return;
   acc.name = newName.trim();
-  saveAccountsToStorage();
-  writeToAutoSaveFile(); // 5.7 (H2)
+  saveAccountsLocalThenFile(); // 5.7 (H2)
   renderAccountSwitcher();
 }
 
@@ -4369,8 +4387,7 @@ function updateAccountBalance(id, balance){
   const acc = accounts.find(a=>a.id === id);
   if(!acc) return;
   acc.balance = balance;
-  saveAccountsToStorage();
-  writeToAutoSaveFile(); // 5.7 (H2)
+  saveAccountsLocalThenFile(); // 5.7 (H2)
 }
 
 function deleteAccount(id){
@@ -4387,8 +4404,7 @@ function deleteAccount(id){
   if(wasActive){
     switchAccount(accounts[0].id);
   } else {
-    saveAccountsToStorage();
-    writeToAutoSaveFile(); // 5.7 (H2)
+    saveAccountsLocalThenFile(); // 5.7 (H2)
     renderAccountsSettingsList();
   }
   pushToCloud();
@@ -4637,8 +4653,9 @@ function loadNotesFromStorage(){
 }
 function syncNotes(){
   const ok = saveNotesToStorage();
-  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, behavior unchanged)
-  writeToAutoSaveFile();
+  const saved = localSaveSucceeded(ok);
+  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, cloud behavior/order unchanged)
+  if(saved) writeToAutoSaveFile();
   return ok;
 }
 
@@ -4761,6 +4778,85 @@ function deleteNote(id){
 // Accepts either the legacy plain-array format (a single account's trades)
 // or the current {accounts, activeAccountId} multi-account format, and
 // applies it to live state. Returns true if it recognized the payload.
+
+// ===== 5.7.1: import analysis (read-only; never mutates app state) =====
+function _importL(ar, en){ return (typeof currentLang !== 'undefined' && currentLang === 'en') ? en : ar; }
+function _stable(v){
+  if(Array.isArray(v)) return '[' + v.map(_stable).join(',') + ']';
+  if(v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + _stable(v[k])).join(',') + '}';
+  return JSON.stringify(v === undefined ? null : v);
+}
+// Compares an import payload with the CURRENT app state, by record id and by content only.
+// It does NOT use trade counts, updatedAt or the device clock, and it does NOT guess which side is newer.
+// Evidence about earlier deletions: only the app's pending-delete list (30 days) - there is no
+// local tombstone history, so a file-only record is reported as UNDETERMINED, never as "safe to restore".
+function analyzeImportPayload(data){
+  const bad = (reason) => ({ ok:false, reason });
+  let fAccounts, fNotes = null, fileIsLegacyArray = false;
+  if(Array.isArray(data) && data.length === 0) return bad(_importL('الملف فارغ (لا سجلات)','The file is empty (no records)'));
+  if(Array.isArray(data)){ fileIsLegacyArray = true; fAccounts = [{ id: activeAccountId, trades: data, openPositions: null }]; }
+  else if(data && typeof data === 'object' && Array.isArray(data.accounts) && data.accounts.length){
+    fAccounts = data.accounts;
+    if(Array.isArray(data.notes)) fNotes = data.notes;
+    else if('notes' in data && data.notes != null) return bad(_importL('حقل الملاحظات غير صالح','Invalid notes field'));
+  } else return bad(_importL('بنية الملف غير معروفة أو ناقصة','File structure is unknown or incomplete'));
+
+  const kinds = { account:new Map(), trade:new Map(), position:new Map(), note:new Map() };
+  const dup = [];
+  const addTo = (kind, item, accId) => {
+    if(!item || typeof item !== 'object' || Array.isArray(item)) return _importL('سجل غير صالح داخل الملف','Invalid record inside the file');
+    const id = item.id;
+    if((typeof id !== 'string' && typeof id !== 'number') || id === '') return _importL('سجل بلا معرّف','Record without an id');
+    const key = String(id);
+    if(kinds[kind].has(key)){ dup.push(kind + ':' + key); return null; }
+    kinds[kind].set(key, _stable(accId == null ? item : Object.assign({}, item, { __acc: accId })));
+    return null;
+  };
+  for(const a of fAccounts){
+    if(!a || typeof a !== 'object') return bad(_importL('حساب غير صالح داخل الملف','Invalid account inside the file'));
+    if(!fileIsLegacyArray){
+      if(typeof a.id !== 'string' && typeof a.id !== 'number') return bad(_importL('حساب بلا معرّف','Account without an id'));
+      const copy = Object.assign({}, a); delete copy.trades; delete copy.openPositions;
+      const e = addTo('account', copy, null); if(e) return bad(e);
+    }
+    if(a.trades != null && !Array.isArray(a.trades)) return bad(_importL('قائمة صفقات غير صالحة','Invalid trades list'));
+    if(a.openPositions != null && !Array.isArray(a.openPositions)) return bad(_importL('قائمة مراكز غير صالحة','Invalid positions list'));
+    for(const tr of (a.trades || [])){ const e = addTo('trade', tr, a.id); if(e) return bad(e); }
+    for(const ps of (a.openPositions || [])){ const e = addTo('position', ps, a.id); if(e) return bad(e); }
+  }
+  if(fNotes) for(const n of fNotes){ const e = addTo('note', n, null); if(e) return bad(e); }
+  if(dup.length) return bad(_importL('معرّفات مكررة داخل الملف: ','Duplicate ids inside the file: ') + dup.slice(0,5).join(', '));
+
+  // current state, same shape
+  const cur = { account:new Map(), trade:new Map(), position:new Map(), note:new Map() };
+  const curAccounts = fileIsLegacyArray ? [getActiveAccount()] : accounts;
+  for(const a of curAccounts){
+    if(!a) continue;
+    if(!fileIsLegacyArray){ const c = Object.assign({}, a); delete c.trades; delete c.openPositions; cur.account.set(String(a.id), _stable(c)); }
+    (a.trades || []).forEach(x => cur.trade.set(String(x.id), _stable(Object.assign({}, x, { __acc: a.id }))));
+    if(!fileIsLegacyArray) (a.openPositions || []).forEach(x => cur.position.set(String(x.id), _stable(Object.assign({}, x, { __acc: a.id }))));
+  }
+  if(fNotes) (notes || []).forEach(x => cur.note.set(String(x.id), _stable(x)));
+
+  const scope = fileIsLegacyArray ? ['trade'] : (fNotes ? ['account','trade','position','note'] : ['account','trade','position']);
+  const diff = { added:[], changed:[], removed:[], same:0 }, counts = {};
+  for(const k of scope){
+    counts[k] = { current: cur[k].size, file: kinds[k].size };
+    for(const [id, sig] of kinds[k]){
+      if(!cur[k].has(id)) diff.added.push(k + ':' + id);
+      else if(cur[k].get(id) !== sig) diff.changed.push(k + ':' + id);
+      else diff.same++;
+    }
+    for(const id of cur[k].keys()) if(!kinds[k].has(id)) diff.removed.push(k + ':' + id);
+  }
+  // known-deleted evidence (the only one the app has): pending deletes of the last 30 days
+  let pd = []; try{ if(typeof window.__pendingDeletes === 'function') pd = window.__pendingDeletes() || []; }catch(e){}
+  const pdIds = new Set(pd.map(x => String(x.id)));
+  const knownDeleted = diff.added.filter(x => pdIds.has(x.slice(x.indexOf(':') + 1)));
+  return { ok:true, legacyArray:fileIsLegacyArray, notesInFile:!!fNotes, counts, diff, knownDeleted,
+           total:{ added:diff.added.length, changed:diff.changed.length, removed:diff.removed.length, same:diff.same } };
+}
+
 function applyLoadedPayload(parsed){
   if(Array.isArray(parsed)){
     trades = parsed;
@@ -4859,6 +4955,8 @@ async function linkAutoSaveFile(){
       suggestedName: 'mr-mahmood-accounts.json',
       types: [{ description:'JSON', accept:{ 'application/json':['.json'] } }],
     });
+    // 5.7.1: the first file write also requires a PROVEN local save (otherwise nothing is linked or written)
+    if(!localSaveSucceeded(saveAccountsToStorage())) return;
     autoSaveFileHandle = handle;
     await idbSet('autoSaveHandle', handle);
     autoSaveHadError = false;
@@ -6634,17 +6732,17 @@ tradeForm.addEventListener('submit', (e)=>{
     exitTimestamp: exitTimeVal ? new Date(`${dateVal}T${exitTimeVal}:00`).getTime() : null,
   };
 
+  const wasEditing = !!editingId;
   if(editingId){
     const idx = trades.findIndex(t=>t.id === editingId);
     if(idx !== -1) trades[idx] = { ...trades[idx], ...trade };
-    showToast(t('toast.tradeUpdated'));
   } else {
     trades.push(trade);
-    showToast(t('toast.tradeSaved'));
   }
   trades.sort((a,b)=> new Date(a.date) - new Date(b.date));
   saveTradesToStorage();
-  syncActiveAccountTrades();
+  // 5.7.1: success is announced only if the local save really succeeded (a failure already shows its own warning)
+  if(syncActiveAccountTrades()) showToast(t(wasEditing ? 'toast.tradeUpdated' : 'toast.tradeSaved'));
   closeModal();
   renderDashboard();
   renderJournal();
@@ -8832,23 +8930,48 @@ document.getElementById('importFile').addEventListener('change', (e)=>{
   reader.onload = ()=>{
     try{
       const data = JSON.parse(reader.result);
-      // 5.7 (H1): the ONLY way file data enters the app. Validate shape, ask, back up current state, then apply.
-      const incoming = Array.isArray(data) ? data.length
-        : (data && Array.isArray(data.accounts) && data.accounts.length) ? totalTradesCount(data.accounts) : -1;
-      if(incoming < 0){ showToast(t('toast.importError')); return; }
-      if(!confirm(t('import.confirm', {cur: totalTradesCount(accounts), file: incoming}))) return;
+      // 5.7.1: the ONLY way file data enters the app. Analyze by record id/content first; apply only after explicit confirmation.
+      const an = analyzeImportPayload(data);
+      window.__lastImportAnalysis = an;
+      if(!an.ok){ showToast(_importL('تم إيقاف الاستيراد: ','Import stopped: ') + an.reason); return; }
+      if(an.knownDeleted.length){
+        showToast(_importL('تم إيقاف الاستيراد: الملف يحتوي ' + an.knownDeleted.length + ' سجلاً حذفته مؤخراً (مثلاً ' + an.knownDeleted.slice(0,3).join('، ') + '). لم يتغير شيء',
+                           'Import stopped: the file contains ' + an.knownDeleted.length + ' record(s) you deleted recently (e.g. ' + an.knownDeleted.slice(0,3).join(', ') + '). Nothing changed'));
+        return;
+      }
+      if(an.total.added + an.total.changed + an.total.removed === 0){ showToast(_importL('لا فروقات: الملف مطابق لبياناتك الحالية. لم يتغير شيء','No differences: the file matches your current data. Nothing changed')); return; }
+      const ex = (arr) => arr.slice(0,5).join('، ') + (arr.length > 5 ? ' …' : '');
+      const c = an.counts;
+      const msg1 = _importL(
+        'ملخص الاستيراد (يستبدل بيانات هذا الجهاز بمحتوى الملف):\n' +
+        '• الحالي: ' + Object.keys(c).map(k => k + '=' + c[k].current).join('، ') + '\n• الملف: ' + Object.keys(c).map(k => k + '=' + c[k].file).join('، ') + '\n' +
+        '• سيُضاف (' + an.total.added + ') — لا يمكن معرفة إن كانت حُذفت سابقاً: ' + ex(an.diff.added) + '\n' +
+        '• سيُستبدل بنسخة الملف (' + an.total.changed + ') — لا يُعرف أيّ النسختين أحدث: ' + ex(an.diff.changed) + '\n' +
+        '• سيُزال من هذا الجهاز (' + an.total.removed + ') — وقد تعيده المزامنة السحابية إن كان فيها: ' + ex(an.diff.removed) + '\n' +
+        '• متطابق (' + an.total.same + ')\nتُحفظ نسخة من بياناتك الحالية قبل التطبيق. المتابعة؟',
+        'Import summary (replaces this device\'s data with the file):\n' +
+        '• Current: ' + Object.keys(c).map(k => k + '=' + c[k].current).join(', ') + '\n• File: ' + Object.keys(c).map(k => k + '=' + c[k].file).join(', ') + '\n' +
+        '• Will be ADDED (' + an.total.added + ') — cannot tell if previously deleted: ' + ex(an.diff.added) + '\n' +
+        '• Will be REPLACED by the file version (' + an.total.changed + ') — cannot tell which is newer: ' + ex(an.diff.changed) + '\n' +
+        '• Will be REMOVED from this device (' + an.total.removed + ') — cloud sync may bring them back if they exist there: ' + ex(an.diff.removed) + '\n' +
+        '• Identical (' + an.total.same + ')\nA copy of your current data is saved first. Continue?');
+      if(!confirm(msg1)) return;
+      if(an.total.added > 0 && !confirm(_importL('تحذير: ' + an.total.added + ' سجلاً من الملف غير موجود لديك، وقد تكون حذفتَه سابقاً. سيعود إلى التطبيق ثم يُدفع إلى السحابة عند المزامنة. هل تؤكد؟',
+                                                 'Warning: ' + an.total.added + ' record(s) in the file are not in your app and may have been deleted earlier. They will come back and then sync to the cloud. Confirm?'))) return;
       try{
         localStorage.setItem('mrmahmood_pre_import_backup_v1', JSON.stringify({ savedAt: new Date().toISOString(), accounts, activeAccountId, notes }));
       }catch(be){ showToast(t('import.backupFailed')); return; }
       if(applyLoadedPayload(data)){
-        pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, behavior unchanged)
-        writeToAutoSaveFile();
+        const savedOk = localSaveSucceeded(saveAccountsToStorage());
+        pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, cloud behavior unchanged)
+        if(savedOk) writeToAutoSaveFile();
         renderDashboard();
         renderJournal();
         renderOpenPositions();
         renderAccountSwitcher();
         renderAccountsSettingsList();
-        showToast(t('toast.dataImported', {n: totalTradesCount(accounts)}));
+        if(savedOk) showToast(t('toast.dataImported', {n: totalTradesCount(accounts)}));
+        else showToast(_importL('تم تطبيق الاستيراد في الذاكرة فقط ولم يُحفظ محلياً — صدّر بياناتك الآن', 'Import applied in memory only and NOT saved locally — export your data now'));
       } else {
         showToast(t('toast.importError'));
       }
@@ -9871,8 +9994,8 @@ function fdPhaseName(k){ return k === 'p1' ? L('المرحلة 1','Phase 1') : k
 function fdAcc(){ return (typeof getActiveAccount === 'function') ? getActiveAccount() : null; }
 let fdSaveTimer = null;
 function fdSave(){
-  if(typeof saveAccountsToStorage === 'function') saveAccountsToStorage();
-  if(typeof writeToAutoSaveFile === 'function') writeToAutoSaveFile(); // 5.7 (H2): file-only; cloud push stays on fdSave's own debounce below
+  if(typeof saveAccountsLocalThenFile === 'function') saveAccountsLocalThenFile(); // 5.7 (H2): file only after a proven local save; cloud push stays on fdSave's own debounce below
+  else if(typeof saveAccountsToStorage === 'function') saveAccountsToStorage();
   clearTimeout(fdSaveTimer);
   fdSaveTimer = setTimeout(() => {
     try{ if(typeof cloudSyncConfigured !== 'undefined' && cloudSyncConfigured && typeof cloudUser !== 'undefined' && cloudUser) pushToCloud(); }catch(e){}
@@ -11702,9 +11825,10 @@ window.seaOpenSearch = open;
       try{ localStorage.setItem(ACCOUNTS_STORAGE_KEY,str); localStorage.setItem(MARK,String(now)); lastLs=now; lsLastOk=true; }
       catch(e){ lsOk=false; lsLastOk=false; }
     }
-    if(!ready){ pending=true; return true; }       // never overwrite the mirror before we decided which copy is newer
+    if(!lsOk && Date.now()-lastToast>15000){ lastToast=Date.now(); try{ showToast(t('journal.storageFull')); }catch(_){} } // 5.7.1: a failed localStorage write is never silent
+    if(!ready){ pending=true; return lsOk; }       // never overwrite the mirror before we decided which copy is newer
     mirror(now,str,lsOk);
-    return true;
+    return lsOk;                                    // 5.7.1: was `true` even when localStorage.setItem threw
   };
   var ready=false, pending=false;
   function mirror(now,str,lsOk){

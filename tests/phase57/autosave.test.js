@@ -46,7 +46,7 @@ const FN_NAMES = ['getActiveAccount','totalTradesCount','saveAccountsToStorage',
   'syncActiveAccountTrades','syncActiveAccountPositions','syncNotes','applyLoadedPayload',
   'updateAutoSaveStatus','linkAutoSaveFile','readBackAutoSaveFile','reconnectAutoSaveFile','initAutoSaveFile',
   'renameAccount','updateAccountBalance','switchAccount','deleteAccount','fdSave',
-  'ensureRiskLimitDefaults','ensureOpenPositionsDefaults'];
+  'ensureRiskLimitDefaults','ensureOpenPositionsDefaults'].concat(/function localSaveSucceeded\(/.test(SRC) ? ['localSaveSucceeded','saveAccountsLocalThenFile','_importL','_stable','analyzeImportPayload'] : []);
 const HAS_NEW_WRITER = /function writeAutoSaveFileOnce\(/.test(SRC);
 const WRITER_NAMES = HAS_NEW_WRITER ? ['notifyAutoSaveProblem','writeAutoSaveFileOnce','writeToAutoSaveFile'] : ['writeToAutoSaveFile'];
 const WRITER_LET = HAS_NEW_WRITER ? extractLine('let autoSaveChain') : '';
@@ -101,15 +101,16 @@ function makeSandbox(opts = {}){
     idbGet: async () => handle || null,
     idbSet: async () => { stats.idbSets++; },
     uid: () => 'x' + Math.random().toString(36).slice(2, 8),
-    window: {},
+    window: { __pendingDeletes: () => (opts.pending || []) },
     confirm: opts.confirm || (() => true),
     FileReader: class { readAsText(f){ this.result = f.text; setTimeout(() => this.onload(), 0); } },
   };
-  sb.window = sb;
+  sb.window.__pendingDeletes = () => (opts.pending || []);
+  sb.window.showSaveFilePicker = undefined;
   const ctx = vm.createContext(sb);
   const code = [
     'let accounts = [], activeAccountId = null, notes = [], trades = [], openPositions = [];',
-    'let autoSaveFileHandle = null; let fdSaveTimer = null;', WRITER_LET,
+    'let autoSaveFileHandle = null; let fdSaveTimer = null; let lastLocalFailNotice = 0; let currentLang = "ar";', WRITER_LET,
     ...FN_NAMES.map(extractFn), ...WRITER_NAMES.map(extractFn),
   ].join('\n');
   vm.runInContext(code, ctx);
@@ -130,6 +131,8 @@ function loadLocal(S, state){
   S.run('saveAccountsToStorage(); saveNotesToStorage();');
 }
 const snapshot = S => JSON.stringify(S.run('({accounts, activeAccountId, notes})'));
+const fileObj = h => JSON.parse(h.content);
+const plain = x => JSON.parse(JSON.stringify(x));
 const flush = () => new Promise(r => setTimeout(r, 30));
 
 // ============================ H1 ============================
@@ -231,7 +234,6 @@ async function withLinked(localCount = 2){
   S.ctx.__h = h; S.run('autoSaveFileHandle = __h;');
   return { h, S };
 }
-const fileObj = h => JSON.parse(h.content);
 
 test('H2: new trade (syncActiveAccountTrades) reaches the file; cloud push preserved once', async () => {
   const { h, S } = await withLinked(2);
@@ -366,5 +368,218 @@ test('NO-HARM: no linked file -> saves unchanged (no file I/O, cloud push still 
   loadLocal(S, mkState(2));
   S.run('syncActiveAccountTrades();'); await flush();
   assert.equal(S.stats.pushToCloud, 1);
+});
+}
+
+// ======================= 5.7.1 additions =======================
+if(!H1_ONLY && /function localSaveSucceeded\(/.test(SRC)){
+async function linked(localCount = 2, opts = {}){
+  const h = new FakeHandle('ORIGINAL');
+  const S = makeSandbox(Object.assign({ handle: h }, opts));
+  loadLocal(S, mkState(localCount));
+  S.ctx.__h = h; S.run('autoSaveFileHandle = __h;');
+  return { h, S };
+}
+const breakLocal = S => { S.sb.localStorage.setItem = () => { throw new Error('QuotaExceededError'); }; };
+
+test('T1: local OK + file OK -> local save happens BEFORE the file write (ordering)', async () => {
+  const { h, S } = await linked(2);
+  const order = [];
+  const origCreate = h.createWritable.bind(h);
+  h.createWritable = async () => { order.push('file'); return origCreate(); };
+  const origSet = S.sb.localStorage.setItem;
+  S.sb.localStorage.setItem = (k, v) => { order.push('local:' + k); origSet(k, v); };
+  S.run('trades.push({id:"o1"}); syncActiveAccountTrades();'); await flush();
+  assert.deepEqual(order.slice(0, 2), ['local:mrmahmood_accounts_v1', 'file']);
+  assert.ok(fileObj(h).accounts[0].trades.some(x => x.id === 'o1'));
+});
+
+test('T1: local OK + file FAIL -> local save intact, status shows failure', async () => {
+  const { h, S } = await linked(2); h.failWrite = true;
+  S.run('trades.push({id:"o2"}); syncActiveAccountTrades();'); await flush();
+  assert.ok(JSON.parse(S.store['mrmahmood_accounts_v1']).accounts[0].trades.some(x => x.id === 'o2'));
+  assert.ok(S.stats.statuses.includes('write-failed'));
+});
+
+test('T1: local FAIL (quota full) with linked file -> file NOT touched, failure warned, cloud push order unchanged', async () => {
+  const { h, S } = await linked(2); breakLocal(S);
+  const r = S.run('trades.push({id:"o3"}); syncActiveAccountTrades()'); await flush();
+  assert.equal(r, false, 'sync reports failure instead of success');
+  assert.equal(h.createCalls, 0); assert.equal(h.content, 'ORIGINAL');
+  assert.equal(S.stats.pushToCloud, 1, 'cloud push behavior unchanged');
+  assert.ok(S.stats.toasts.some(m => /لم يُحفظ محلياً/.test(m)));
+});
+
+test('T1: local FAIL gates every save path (positions, notes, fdSave, rename, balance, switch)', async () => {
+  const { h, S } = await linked(1); breakLocal(S);
+  S.run('accounts.push({id:"acc2",name:"B",balance:5,trades:[],openPositions:[],riskLimit:{enabled:false,dailyPct:5,weeklyPct:10}});');
+  S.run('syncActiveAccountPositions(); syncNotes(); fdSave(); renameAccount("acc1","Z"); updateAccountBalance("acc1", 9); switchAccount("acc2");');
+  await flush();
+  assert.equal(h.createCalls, 0); assert.equal(h.content, 'ORIGINAL');
+});
+
+test('T1: storage unavailable (no localStorage) -> no file write, never reported as saved', async () => {
+  const { h, S } = await linked(1); S.run('storageAvailable = false;');
+  const r = S.run('syncActiveAccountTrades()'); await flush();
+  assert.equal(r, false); assert.equal(h.createCalls, 0);
+});
+
+test('T1: failed local save followed by a good one -> file written with latest state only then', async () => {
+  const { h, S } = await linked(1);
+  const orig = S.sb.localStorage.setItem; breakLocal(S);
+  S.run('trades.push({id:"f1"}); syncActiveAccountTrades();'); await flush();
+  assert.equal(h.content, 'ORIGINAL');
+  S.sb.localStorage.setItem = orig;
+  S.run('trades.push({id:"f2"}); syncActiveAccountTrades();'); await flush();
+  const ids = fileObj(h).accounts[0].trades.map(x => x.id);
+  assert.ok(ids.includes('f1') && ids.includes('f2'));
+});
+
+test('T1: 8 interleaved saves, some failing locally -> never more than 1 writer, file ends consistent with last good save', async () => {
+  const { h, S } = await linked(1); h.writeDelayMs = 5;
+  const orig = S.sb.localStorage.setItem;
+  for(let i = 0; i < 8; i++){
+    if(i % 3 === 1) breakLocal(S); else S.sb.localStorage.setItem = orig;
+    S.run('trades.push({id:"c' + i + '"}); syncActiveAccountTrades();');
+  }
+  await new Promise(r => setTimeout(r, 150));
+  assert.equal(h.maxOpen, 1);
+  JSON.parse(h.content); // valid JSON, never truncated
+});
+
+test('T1: link flow with FAILED local save -> nothing linked, file never written', async () => {
+  const h = new FakeHandle('ORIGINAL'); const S = makeSandbox({ handle: h });
+  loadLocal(S, mkState(2)); breakLocal(S);
+  S.sb.window.showSaveFilePicker = async () => h;
+  await S.run('linkAutoSaveFile()');
+  assert.equal(h.createCalls, 0); assert.equal(h.content, 'ORIGINAL');
+  assert.equal(S.run('autoSaveFileHandle'), null); assert.equal(S.stats.idbSets, 0);
+  assert.ok(!S.stats.toasts.includes('toast.fileLinked'));
+});
+
+// ---------- Task 2: import analysis ----------
+async function doImport(S, text){
+  S.run(extractImportHandler());
+  S.el('importFile').on_change({ target: { files: [{ text }], value: 'x' } });
+  await flush();
+}
+const withIds = (n, p = 't') => Array.from({ length: n }, (_, i) => mkTrade(p + i));
+const fileWith = (trades, extra = {}) => ({ accounts: [Object.assign({ id: 'acc1', name: 'A', balance: 1000, trades, openPositions: [], riskLimit: { enabled: false, dailyPct: 5, weeklyPct: 10 } }, extra)], activeAccountId: 'acc1', notes: [] });
+function confirmRecorder(answers){ const msgs = []; const f = m => { msgs.push(m); return answers.length ? answers.shift() : true; }; f.msgs = msgs; return f; }
+
+test('T2: old file containing records deleted later (pending-delete evidence) -> import BLOCKED, nothing changes, no backup', async () => {
+  const c = confirmRecorder([]); const S = makeSandbox({ confirm: c, pending: [{ kind: 'trades', id: 't7', at: Date.now() }] });
+  loadLocal(S, mkState(3)); const before = snapshot(S);
+  await doImport(S, JSON.stringify(fileWith(withIds(9))));
+  assert.equal(snapshot(S), before); assert.equal(c.msgs.length, 0);
+  assert.equal(S.store['mrmahmood_pre_import_backup_v1'], undefined);
+  assert.ok(S.stats.toasts.some(m => /deleted recently|حذفته مؤخراً/.test(m)));
+});
+
+test('T2: file with newer records not present locally -> summary lists ADDED as undetermined, 2nd warning required; decline 2nd = no change', async () => {
+  const c = confirmRecorder([true, false]); const S = makeSandbox({ confirm: c });
+  loadLocal(S, mkState(3)); const before = snapshot(S);
+  await doImport(S, JSON.stringify(fileWith(withIds(5))));
+  assert.equal(c.msgs.length, 2);
+  assert.match(c.msgs[0], /ADDED \(2\)|سيُضاف \(2\)/); assert.match(c.msgs[0], /trade:t3/);
+  assert.equal(snapshot(S), before); assert.equal(S.store['mrmahmood_pre_import_backup_v1'], undefined);
+});
+
+test('T2: same id, different content -> reported as REPLACED (no newer-side guess, updatedAt ignored)', async () => {
+  const c = confirmRecorder([false]); const S = makeSandbox({ confirm: c });
+  loadLocal(S, mkState(3));
+  const f = fileWith(withIds(3)); f.accounts[0].trades[1] = { id: 't1', pair: 'EURUSD', pl: 999, updatedAt: 9999999999999 };
+  await doImport(S, JSON.stringify(f));
+  const an = S.sb.window.__lastImportAnalysis;
+  assert.deepEqual(plain(an.diff.changed), ['trade:t1']); assert.equal(an.total.added, 0);
+  assert.match(c.msgs[0], /trade:t1/);
+});
+
+test('T2: local-only records are listed as REMOVED before anything is applied', async () => {
+  const c = confirmRecorder([false]); const S = makeSandbox({ confirm: c });
+  loadLocal(S, mkState(5));
+  await doImport(S, JSON.stringify(fileWith(withIds(2))));
+  assert.deepEqual(plain(S.sb.window.__lastImportAnalysis.diff.removed).sort(), ['trade:t2', 'trade:t3', 'trade:t4']);
+  assert.match(c.msgs[0], /REMOVED|سيُزال/);
+});
+
+test('T2: duplicate ids inside the file -> blocked', async () => {
+  const c = confirmRecorder([]); const S = makeSandbox({ confirm: c });
+  loadLocal(S, mkState(2)); const before = snapshot(S);
+  const t = withIds(3); t.push(mkTrade('t1', 5));
+  await doImport(S, JSON.stringify(fileWith(t)));
+  assert.equal(snapshot(S), before); assert.equal(c.msgs.length, 0);
+  assert.ok(S.stats.toasts.some(m => /Duplicate|مكررة/.test(m)));
+});
+
+test('T2: same trade id in two accounts of the file -> blocked', async () => {
+  const c = confirmRecorder([]); const S = makeSandbox({ confirm: c });
+  loadLocal(S, mkState(1)); const before = snapshot(S);
+  const f = fileWith(withIds(1)); f.accounts.push({ id: 'acc2', name: 'B', balance: 1, trades: withIds(1), openPositions: [] });
+  await doImport(S, JSON.stringify(f));
+  assert.equal(snapshot(S), before); assert.equal(c.msgs.length, 0);
+});
+
+test('T2: truncated / malformed / records without id -> no change', async () => {
+  for(const text of ['{"accounts":[{"id":"acc1","trades":[{"id":"t0"', '[]', '{"accounts":[{"id":"a","trades":[{"pl":1}]}]}', '{"accounts":[{"trades":[]}]}', '"str"', '{"accounts":[{"id":"a","trades":"x"}]}']){
+    const c = confirmRecorder([]); const S = makeSandbox({ confirm: c });
+    loadLocal(S, mkState(2)); const before = snapshot(S);
+    await doImport(S, text);
+    assert.equal(snapshot(S), before, text); assert.equal(c.msgs.length, 0, text);
+  }
+});
+
+test('T2: user cancels first confirm -> unchanged; retry later works (accept both) and creates backup', async () => {
+  const S = makeSandbox({ confirm: confirmRecorder([false]) });
+  loadLocal(S, mkState(2)); const before = snapshot(S);
+  const text = JSON.stringify(fileWith(withIds(4)));
+  await doImport(S, text); assert.equal(snapshot(S), before);
+  S.sb.confirm = confirmRecorder([true, true]);
+  await doImport(S, text);
+  assert.equal(S.run('totalTradesCount(accounts)'), 4);
+  assert.ok(S.store['mrmahmood_pre_import_backup_v1']);
+});
+
+test('T2: re-importing the same file after success -> "no differences", no prompts, no changes', async () => {
+  const S = makeSandbox({ confirm: confirmRecorder([true, true]) });
+  loadLocal(S, mkState(2)); const text = JSON.stringify(fileWith(withIds(4)));
+  await doImport(S, text);
+  const after = snapshot(S); const c = confirmRecorder([]); S.sb.confirm = c;
+  await doImport(S, text);
+  assert.equal(snapshot(S), after); assert.equal(c.msgs.length, 0);
+  assert.ok(S.stats.toasts.some(m => /No differences|لا فروقات/.test(m)));
+});
+
+test('T2: backup creation failure -> import cancelled, data unchanged', async () => {
+  const S = makeSandbox({ confirm: confirmRecorder([true, true]) });
+  loadLocal(S, mkState(2)); const before = snapshot(S);
+  S.sb.localStorage.setItem = () => { throw new Error('Quota'); };
+  await doImport(S, JSON.stringify(fileWith(withIds(4))));
+  assert.equal(snapshot(S), before);
+});
+
+test('T2: import with failed local save -> no file write, no success toast', async () => {
+  const { h, S } = await linked(2, { confirm: confirmRecorder([true, true]) });
+  const orig = S.sb.localStorage.setItem;
+  S.sb.localStorage.setItem = (k, v) => { if(k === 'mrmahmood_accounts_v1') throw new Error('Quota'); return orig(k, v); };
+  await doImport(S, JSON.stringify(fileWith(withIds(4))));
+  assert.equal(h.createCalls, 0);
+  assert.ok(!S.stats.toasts.includes('toast.dataImported{"n":4}'));
+});
+
+test('T2: decision never depends on trade counts or timestamps (same count, different ids)', async () => {
+  const c = confirmRecorder([false, false]); const S = makeSandbox({ confirm: c });
+  loadLocal(S, mkState(3));
+  await doImport(S, JSON.stringify(fileWith(withIds(3, 'z'))));
+  const an = S.sb.window.__lastImportAnalysis;
+  assert.equal(an.total.added, 3); assert.equal(an.total.removed, 3);
+});
+
+test('T2: legacy array payload analysed against the active account only', async () => {
+  const c = confirmRecorder([false]); const S = makeSandbox({ confirm: c });
+  loadLocal(S, mkState(2));
+  await doImport(S, JSON.stringify(withIds(3)));
+  const an = S.sb.window.__lastImportAnalysis;
+  assert.deepEqual(plain(an.diff.added), ['trade:t2']); assert.equal(an.legacyArray, true);
 });
 }
