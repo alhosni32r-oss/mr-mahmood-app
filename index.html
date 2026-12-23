@@ -55,7 +55,7 @@
     getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp,
     collection, getDocs, writeBatch, deleteDoc,
     initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-    query, where, Timestamp, getCountFromServer
+    query, where, Timestamp, getCountFromServer, limit
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
   window.__fsModular = {
     initializeApp,
@@ -63,7 +63,7 @@
     getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp,
     collection, getDocs, writeBatch, deleteDoc,
     initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-    query, where, Timestamp, getCountFromServer,
+    query, where, Timestamp, getCountFromServer, limit,
   };
 </script>
 <style>
@@ -11770,7 +11770,7 @@ window.seaOpenSearch = open;
    falls back to the old full listener. */
 (function(){
   var KINDS=['trades','positions','notes'], V=2;
-  var OVERLAP=120000, RETAIN=30*864e5, FULL_EVERY=7*864e5, VERIFY_EVERY=30*6e4, SKEW=72*36e5;
+  var OVERLAP=120000, RETAIN=30*864e5, TOMB_KEEP=45*864e5, FULL_EVERY=7*864e5, VERIFY_EVERY=30*6e4, SKEW=72*36e5;
   var STATS=window.__incStats={mode:{},reads:{},fallbacks:0,verifies:0,lastError:'',legacyWrites:0};
   var DBN='mrmahmood_sync_v2';
   function idb(){ return new Promise(function(res,rej){ try{ var r=indexedDB.open(DBN,1); r.onupgradeneeded=function(){ r.result.createObjectStore('kv'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); }
@@ -11858,7 +11858,7 @@ window.seaOpenSearch = open;
         }
         S.full[kind]=false; S.cp[kind]=0;
         // take the server clock BEFORE the full read: everything committed after it is covered by the checkpoint
-        if(tombBroken||!uid) go(0); else probe(uid).then(function(t){ go(t-OVERLAP); },function(e){ STATS.lastError='probe: '+(e&&e.code||e); go(0); });
+        if(tombBroken||!uid) go(0); else probe(uid).then(function(t){ S.clk={server:t,local:Date.now()}; go(t-OVERLAP); },function(e){ STATS.lastError='probe: '+(e&&e.code||e); go(0); });
       }
       function incMode(){
         STATS.mode[kind]='incremental';
@@ -11868,7 +11868,7 @@ window.seaOpenSearch = open;
           openCount(function(res,n,m){ if(dead) return;
             if(res==='mismatch'){ STATS.fallbacks++; STATS.lastError='count mismatch at open '+kind+' server='+n+' mirror='+m; dead2(); fullMode('count mismatch at open'); return; }
             var all=Object.keys(S.mirror[kind]).map(function(id){ return mkChange('added',id,S.mirror[kind][id]); }); // taken now, after everything that arrived while we checked
-            sub.ready=true; gated=true; cb(mkSnap(all)); verify(); }); };
+            sub.ready=true; gated=true; cb(mkSnap(all)); verify(); if(kind==='trades') setTimeout(cleanTombstones,5000); }); };
         tombHeld=true; ensureTomb(uid,function(failed){ if(failed){ if(!dead){ dead2(); fullMode('tombstone listener failed'); } return; } firstTomb=true; gate(); });
         var q=fm.query(ref,fm.where('syncedAt','>',TS(Math.max(0,S.cp[kind]-OVERLAP))));
         var u=inner(q,function(snap){
@@ -11896,6 +11896,17 @@ window.seaOpenSearch = open;
         },function(e){ if(err) err(e); });
         unsubs.push(u2);
         function dead2(){ unsubs.splice(0).forEach(function(f){ try{ f(); }catch(e){} }); if(tombHeld){ tombHeld=false; releaseTomb(); } }
+        function cleanTombstones(){
+          // A tombstone older than TOMB_KEEP is safe to drop: every device whose checkpoint is older than RETAIN (< TOMB_KEEP)
+          // does a full reconciliation instead of relying on tombstones. Server-anchored clock, at most once a day.
+          if(dead||!S.clk||Date.now()-S.clk.local>8*864e5||Date.now()-(S.cleanAt||0)<864e5||!navigator.onLine||!fm.getDocs||!fm.limit) return;
+          var anchor=S.clk.server+(Date.now()-S.clk.local); S.cleanAt=Date.now();
+          fm.getDocs(fm.query(fm.collection(cloudDb,'users',uid,'tombstones'),fm.where('syncedAt','<',TS(anchor-TOMB_KEEP)),fm.limit(200))).then(function(snap){
+            var b=fm.writeBatch(cloudDb), n=0; snap.forEach(function(d){ b.delete(d.ref||fm.doc(cloudDb,'users',uid,'tombstones',d.id)); n++; });
+            STATS.tombCleaned=(STATS.tombCleaned||0)+n; persist(); return n?b.commit():null;
+          }).catch(function(e){ STATS.lastError='tomb cleanup: '+(e&&e.code||e); });
+        }
+        window.__incCleanNow=function(){ if(S) S.cleanAt=0; cleanTombstones(); };
         function openCount(done){
           if(!fm.getCountFromServer) return done('skip');
           var fin=false, finish=function(r,n,m){ if(fin) return; fin=true; done(r,n,m); };
@@ -11923,7 +11934,7 @@ window.seaOpenSearch = open;
       }
       loadState(uid||'anon').then(function(){
         if(dead) return;
-        var ok=!tombBroken&&uid&&S.v===V&&S.full[kind]&&S.cp[kind]>0&&S.cp.tomb>0&&(Date.now()-S.wall<RETAIN)&&(Date.now()-S.fullAt<FULL_EVERY);
+        var ok=!tombBroken&&uid&&S.v===V&&S.full[kind]&&S.cp[kind]>0&&S.cp.tomb>0&&(Date.now()-S.wall<RETAIN)&&(Date.now()-S.cp.tomb<RETAIN)&&(Date.now()-S.fullAt<FULL_EVERY);
         if(ok){ incMode(); } else { fullMode(!uid?'no uid':tombBroken?'rules':!S.full[kind]?'first run':(Date.now()-S.wall>=RETAIN?'checkpoint too old':'periodic full refresh')); if(S.fullAt&&Date.now()-S.fullAt>=FULL_EVERY) S.fullAt=0; }
       });
       subs[kind]=sub;
