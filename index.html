@@ -3826,7 +3826,12 @@ const TRANSLATIONS = {
 
     'toast.tradeSaved': 'تم حفظ الصفقة بنجاح', 'toast.tradeUpdated': 'تم حفظ التعديلات بنجاح',
     'toast.tradeDeleted': 'تم حذف الصفقة', 'toast.fileLinked': 'تم ربط الملف — سيتم الحفظ فيه تلقائياً من الآن',
-    'toast.autoSaveResumed': 'تم استئناف الحفظ التلقائي', 'toast.dataExported': 'تم تصدير البيانات',
+    'toast.autoSaveResumed': 'تم استئناف الحفظ التلقائي',
+    'toast.autoSaveFailed': 'تعذّر الحفظ في الملف — بياناتك محفوظة داخل التطبيق. سنعيد المحاولة عند الحفظ التالي',
+    'toast.autoSavePermLost': 'فُقد إذن الكتابة في ملف الحفظ — اضغط «إعادة الاتصال بالملف السابق». بياناتك محفوظة داخل التطبيق',
+    'settings.writeFailed': 'تعذّرت الكتابة في الملف ({name}) — بياناتك داخل التطبيق سليمة، وسنعيد المحاولة عند الحفظ التالي',
+    'import.confirm': 'سيتم استبدال بيانات التطبيق الحالية ({cur} صفقة) ببيانات الملف ({file} صفقة). تُحفظ نسخة من بياناتك الحالية قبل الاستبدال. هل تريد المتابعة؟',
+    'import.backupFailed': 'تعذّر حفظ نسخة احتياطية قبل الاستيراد — أُلغي الاستيراد ولم تتغير بياناتك. صدّر بياناتك أولاً ثم أعد المحاولة', 'toast.dataExported': 'تم تصدير البيانات',
     'sidebar.exportPdf': 'تقرير PDF للمشاركة',
     'pdfReport.generating': '⏳ جارٍ تجهيز التقرير...', 'pdfReport.done': 'تم تنزيل التقرير بنجاح',
     'pdfOptions.title': 'تخصيص تقرير PDF', 'pdfOptions.subtitle': 'اختر الفترة والتفاصيل التي تريد تضمينها قبل إنشاء التقرير',
@@ -4134,7 +4139,12 @@ const TRANSLATIONS = {
 
     'toast.tradeSaved': 'Trade saved successfully', 'toast.tradeUpdated': 'Changes saved successfully',
     'toast.tradeDeleted': 'Trade deleted', 'toast.fileLinked': 'File linked — it will now save automatically',
-    'toast.autoSaveResumed': 'Auto-save resumed', 'toast.dataExported': 'Data exported',
+    'toast.autoSaveResumed': 'Auto-save resumed',
+    'toast.autoSaveFailed': 'Could not write to the file — your data is safe inside the app. Will retry on the next save',
+    'toast.autoSavePermLost': 'Write permission to the save file was lost — press "Reconnect to previous file". Your data is safe inside the app',
+    'settings.writeFailed': 'Could not write to the file ({name}) — your data inside the app is intact; will retry on the next save',
+    'import.confirm': 'This will replace the current app data ({cur} trades) with the file data ({file} trades). A copy of your current data is saved first. Continue?',
+    'import.backupFailed': 'Could not save a backup before importing — import cancelled and your data is unchanged. Export your data first, then try again', 'toast.dataExported': 'Data exported',
     'sidebar.exportPdf': 'Shareable PDF Report',
     'pdfReport.generating': '⏳ Preparing report...', 'pdfReport.done': 'Report downloaded successfully',
     'pdfOptions.title': 'Customize PDF Report', 'pdfOptions.subtitle': 'Choose the period and details to include before generating the report',
@@ -4269,6 +4279,7 @@ function syncActiveAccountTrades(){
   const acc = getActiveAccount();
   if(acc) acc.trades = trades;
   saveAccountsToStorage();
+  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, behavior unchanged)
   writeToAutoSaveFile();
 }
 
@@ -4277,6 +4288,7 @@ function syncActiveAccountPositions(){
   const acc = getActiveAccount();
   if(acc) acc.openPositions = openPositions;
   saveAccountsToStorage();
+  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, behavior unchanged)
   writeToAutoSaveFile();
 }
 
@@ -4311,6 +4323,7 @@ function switchAccount(id){
   openPositions = acc.openPositions;
   document.getElementById('calcBalance').value = acc.balance;
   saveAccountsToStorage();
+  writeToAutoSaveFile(); // 5.7 (H2): activeAccountId is part of the file payload
   renderDashboard();
   renderJournal();
   renderOpenPositions();
@@ -4348,6 +4361,7 @@ function renameAccount(id, newName){
   if(!acc || !newName || !newName.trim()) return;
   acc.name = newName.trim();
   saveAccountsToStorage();
+  writeToAutoSaveFile(); // 5.7 (H2)
   renderAccountSwitcher();
 }
 
@@ -4356,6 +4370,7 @@ function updateAccountBalance(id, balance){
   if(!acc) return;
   acc.balance = balance;
   saveAccountsToStorage();
+  writeToAutoSaveFile(); // 5.7 (H2)
 }
 
 function deleteAccount(id){
@@ -4373,6 +4388,7 @@ function deleteAccount(id){
     switchAccount(accounts[0].id);
   } else {
     saveAccountsToStorage();
+    writeToAutoSaveFile(); // 5.7 (H2)
     renderAccountsSettingsList();
   }
   pushToCloud();
@@ -4531,6 +4547,11 @@ function updateAutoSaveStatus(state, fileName){
     text.textContent = t('settings.needsReconnect', {name: fileName});
     text.style.color = 'var(--text)';
     reconnectBtn.style.display = 'inline-block';
+  } else if(state === 'write-failed'){
+    dot.style.background = 'var(--red)';
+    text.textContent = t('settings.writeFailed', {name: fileName});
+    text.style.color = 'var(--text)';
+    reconnectBtn.style.display = 'inline-block';
   } else if(state === 'unsupported'){
     dot.style.background = 'var(--red)';
     text.textContent = t('settings.unsupported');
@@ -4616,6 +4637,7 @@ function loadNotesFromStorage(){
 }
 function syncNotes(){
   const ok = saveNotesToStorage();
+  pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, behavior unchanged)
   writeToAutoSaveFile();
   return ok;
 }
@@ -4765,16 +4787,69 @@ function applyLoadedPayload(parsed){
   return false;
 }
 
-async function writeToAutoSaveFile(){
-  pushToCloud();
-  if(!autoSaveFileHandle) return;
+// Phase 5.7 (H2): FILE-ONLY writer. It never touches the cloud: callers that
+// also need a cloud push call pushToCloud() themselves, right before this.
+// Writes are serialized (one in flight + at most one queued re-run that
+// serializes the LATEST state), so concurrent saves can't interleave writers.
+// A write counts as saved only after writable.close() resolved; any failure
+// is surfaced in the status box (and a throttled toast) and never rolls back
+// local data. The next save retries automatically.
+let autoSaveChain = null, autoSaveRerun = false, autoSaveHadError = false, autoSaveLastNotify = 0;
+function notifyAutoSaveProblem(msg){
+  const now = Date.now();
+  if(now - autoSaveLastNotify < 30000) return;
+  autoSaveLastNotify = now;
+  showToast(msg);
+}
+async function writeAutoSaveFileOnce(){
+  const handle = autoSaveFileHandle;
+  if(!handle) return false;
+  let writable = null;
   try{
-    const writable = await autoSaveFileHandle.createWritable();
-    await writable.write(JSON.stringify({ accounts, activeAccountId, notes }, null, 2));
+    if(typeof handle.queryPermission === 'function'){
+      const perm = await handle.queryPermission({ mode:'readwrite' });
+      if(perm !== 'granted'){
+        autoSaveFileHandle = null; // stop writing until the user reconnects
+        autoSaveHadError = true;
+        updateAutoSaveStatus('needs-reconnect', handle.name);
+        notifyAutoSaveProblem(t('toast.autoSavePermLost'));
+        return false;
+      }
+    }
+    const json = JSON.stringify({ accounts, activeAccountId, notes }, null, 2); // before createWritable: a serialize error can't touch the file
+    writable = await handle.createWritable();
+    await writable.write(json);
     await writable.close();
+    writable = null;
+    if(autoSaveHadError){ autoSaveHadError = false; updateAutoSaveStatus('connected', handle.name); }
+    return true;
   }catch(e){
     console.warn('Auto-save write failed:', e);
+    if(writable){ try{ await writable.abort(); }catch(_){} }
+    autoSaveHadError = true;
+    if(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')){
+      autoSaveFileHandle = null;
+      updateAutoSaveStatus('needs-reconnect', handle.name);
+      notifyAutoSaveProblem(t('toast.autoSavePermLost'));
+    } else {
+      updateAutoSaveStatus('write-failed', handle.name);
+      notifyAutoSaveProblem(t('toast.autoSaveFailed'));
+    }
+    return false;
   }
+}
+function writeToAutoSaveFile(){
+  if(!autoSaveFileHandle) return Promise.resolve(false);
+  if(autoSaveChain){ autoSaveRerun = true; return autoSaveChain; }
+  autoSaveChain = (async()=>{
+    let ok = false;
+    do{
+      autoSaveRerun = false;
+      ok = await writeAutoSaveFileOnce();
+    }while(autoSaveRerun && ok);
+    return ok;
+  })().finally(()=>{ autoSaveChain = null; });
+  return autoSaveChain;
 }
 
 async function linkAutoSaveFile(){
@@ -4786,32 +4861,32 @@ async function linkAutoSaveFile(){
     });
     autoSaveFileHandle = handle;
     await idbSet('autoSaveHandle', handle);
-    await writeToAutoSaveFile();
-    updateAutoSaveStatus('connected', handle.name);
-    showToast(t('toast.fileLinked'));
+    autoSaveHadError = false;
+    const linkedOk = await writeToAutoSaveFile();
+    if(linkedOk){
+      updateAutoSaveStatus('connected', handle.name);
+      showToast(t('toast.fileLinked'));
+    }
   }catch(e){
     if(e.name !== 'AbortError') console.warn('linkAutoSaveFile failed:', e);
   }
 }
 
+// Phase 5.7 (H1): the auto-save file is an export/backup target, NOT a restore
+// source. This function is now READ-ONLY: it never applies the file to app
+// state (the old "file trades >= local trades" rule could overwrite newer
+// data with an older file). Restoring from a file is only done by the explicit
+// Import button. Returns a summary or null; no startup/reconnect path calls it.
 async function readBackAutoSaveFile(handle){
   try{
     const file = await handle.getFile();
     const text = await file.text();
-    if(!text || !text.trim()) return;
+    if(!text || !text.trim()) return null;
     const parsed = JSON.parse(text);
-    const candidateTotal = Array.isArray(parsed) ? parsed.length
+    const trades = Array.isArray(parsed) ? parsed.length
       : (parsed && Array.isArray(parsed.accounts)) ? totalTradesCount(parsed.accounts) : -1;
-    if(candidateTotal >= totalTradesCount(accounts)){
-      if(applyLoadedPayload(parsed)){
-        renderDashboard();
-        renderJournal();
-        renderOpenPositions();
-        renderAccountSwitcher();
-        renderAccountsSettingsList();
-      }
-    }
-  }catch(e){}
+    return { trades };
+  }catch(e){ return null; }
 }
 
 async function reconnectAutoSaveFile(){
@@ -4821,7 +4896,7 @@ async function reconnectAutoSaveFile(){
     const perm = await handle.requestPermission({ mode:'readwrite' });
     if(perm === 'granted'){
       autoSaveFileHandle = handle;
-      await readBackAutoSaveFile(handle);
+      autoSaveHadError = false;
       updateAutoSaveStatus('connected', handle.name);
       showToast(t('toast.autoSaveResumed'));
     }
@@ -4842,7 +4917,6 @@ async function initAutoSaveFile(){
     const perm = await handle.queryPermission({ mode:'readwrite' });
     if(perm === 'granted'){
       autoSaveFileHandle = handle;
-      await readBackAutoSaveFile(handle);
       updateAutoSaveStatus('connected', handle.name);
     } else {
       updateAutoSaveStatus('needs-reconnect', handle.name);
@@ -8758,7 +8832,16 @@ document.getElementById('importFile').addEventListener('change', (e)=>{
   reader.onload = ()=>{
     try{
       const data = JSON.parse(reader.result);
+      // 5.7 (H1): the ONLY way file data enters the app. Validate shape, ask, back up current state, then apply.
+      const incoming = Array.isArray(data) ? data.length
+        : (data && Array.isArray(data.accounts) && data.accounts.length) ? totalTradesCount(data.accounts) : -1;
+      if(incoming < 0){ showToast(t('toast.importError')); return; }
+      if(!confirm(t('import.confirm', {cur: totalTradesCount(accounts), file: incoming}))) return;
+      try{
+        localStorage.setItem('mrmahmood_pre_import_backup_v1', JSON.stringify({ savedAt: new Date().toISOString(), accounts, activeAccountId, notes }));
+      }catch(be){ showToast(t('import.backupFailed')); return; }
       if(applyLoadedPayload(data)){
+        pushToCloud(); // was implicit inside writeToAutoSaveFile (5.7: made explicit, behavior unchanged)
         writeToAutoSaveFile();
         renderDashboard();
         renderJournal();
@@ -9789,6 +9872,7 @@ function fdAcc(){ return (typeof getActiveAccount === 'function') ? getActiveAcc
 let fdSaveTimer = null;
 function fdSave(){
   if(typeof saveAccountsToStorage === 'function') saveAccountsToStorage();
+  if(typeof writeToAutoSaveFile === 'function') writeToAutoSaveFile(); // 5.7 (H2): file-only; cloud push stays on fdSave's own debounce below
   clearTimeout(fdSaveTimer);
   fdSaveTimer = setTimeout(() => {
     try{ if(typeof cloudSyncConfigured !== 'undefined' && cloudSyncConfigured && typeof cloudUser !== 'undefined' && cloudUser) pushToCloud(); }catch(e){}
