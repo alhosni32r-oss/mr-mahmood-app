@@ -9126,7 +9126,30 @@ function serverStateFromCache(c){
   return { accounts: accountsFull, notes: [...c.notes.values()], activeAccountId: c.meta.activeAccountId };
 }
 function serverCacheReady(){ return !!(serverCache && serverCache.seen.size === 4); }
+// The sync path never issues a manual full read any more. Evidence (Firebase
+// Usage, 24h): 56K reads but only 260 real-time (listener) reads, i.e. the
+// quota was burned by getDocs() calls made here whenever a push ran before the
+// listeners had delivered their first snapshot. We now wait for the listeners'
+// own cache (which only receives changes) and fail honestly if it never fills.
+function waitServerCache(ms){
+  return new Promise(function(res){
+    var t0 = Date.now();
+    (function poll(){
+      if(serverCacheReady()) return res(true);
+      if(!serverCache || Date.now() - t0 > ms) return res(false);
+      setTimeout(poll, 250);
+    })();
+  });
+}
 async function fetchServerState(){
+  if(!serverCacheReady()){
+    const ok = await waitServerCache(20000);
+    if(!ok) throw new Error('cloud-cache-not-ready');
+  }
+  return serverStateFromCache(serverCache);
+}
+// Kept for reference/fallback tooling only — NOT called by the sync path.
+async function fetchServerStateByGetDocs(){
   if(serverCacheReady()) return serverStateFromCache(serverCache);
   const { doc, collection, getDoc, getDocs } = window.__fsModular;
   const uid = cloudUser.uid;
@@ -11613,6 +11636,39 @@ window.seaOpenSearch = open;
   }
   setInterval(paint,2000); setTimeout(paint,800);
   window.__sbMirror={get:get,paint:paint};
+})();
+</script>
+<script>
+/* ===== Cloud usage counters (app-side, NOT Firebase's own numbers) =====
+   Counts what THIS device asks Firestore to do, per calendar day, so it can be
+   compared with the Firebase Console Usage page. */
+(function(){
+  var KEY='mrmahmood_cloudstats_v1';
+  function day(){ return new Date().toISOString().slice(0,10); }
+  var S=null; try{ S=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
+  if(!S||S.day!==day()) S={day:day(),getDocs:0,getDocsDocs:0,rtDocs:0,listeners:0,writeDocs:0,commits:0,pushes:0};
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+  window.__sbStats=S;
+  function patch(){
+    var fm=window.__fsModular; if(!fm){ setTimeout(patch,100); return; }
+    if(fm.__sbPatched) return; fm.__sbPatched=true;
+    var g=fm.getDocs; fm.getDocs=function(){ return g.apply(this,arguments).then(function(sn){ S.getDocs++; S.getDocsDocs+=sn.size; save(); return sn; }); };
+    var o=fm.onSnapshot; fm.onSnapshot=function(ref,cb,err){ S.listeners++; save();
+      return o.call(this,ref,function(sn){ try{ S.rtDocs += (typeof sn.docChanges==='function') ? sn.docChanges().length : 1; save(); }catch(e){} return cb(sn); },err); };
+    var wb=fm.writeBatch; fm.writeBatch=function(){ var b=wb.apply(this,arguments), set=b.set.bind(b), com=b.commit.bind(b), n=0;
+      b.set=function(){ n++; return set.apply(null,arguments); };
+      b.commit=function(){ return com().then(function(r){ S.writeDocs+=n; S.commits++; save(); return r; }); }; return b; };
+  }
+  patch();
+  var op=window.pushToCloud; if(typeof op==='function') window.pushToCloud=function(){ S.pushes++; save(); return op.apply(this,arguments); };
+  // add the counters to the diagnostics panel
+  setInterval(function(){
+    var b=document.getElementById('sbDiagBody'); if(!b) return; var id='sbStatsRow'; var r=document.getElementById(id);
+    if(!r){ r=document.createElement('div'); r.id=id; b.appendChild(r); }
+    r.innerHTML='<div style="margin-top:6px;border-top:1px solid var(--border,#ddd);padding-top:6px">عدّادات هذا الجهاز اليوم (من التطبيق، وليست أرقام فايربيس):</div>'
+      +'<div>قراءات المستمعات: <b>'+S.rtDocs+'</b> · قراءات يدوية: <b>'+S.getDocs+'</b> ('+S.getDocsDocs+' مستند) · مستمعات بدأت: <b>'+S.listeners+'</b></div>'
+      +'<div>كتابات: <b>'+S.writeDocs+'</b> مستند في <b>'+S.commits+'</b> دفعة · محاولات رفع: <b>'+S.pushes+'</b></div>';
+  },2000);
 })();
 </script>
 </body>
