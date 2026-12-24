@@ -1,50 +1,37 @@
 {
  "phase": "P0",
- "startedAt": "2026-12-23T20:10:51.521Z",
- "finishedAt": "2026-12-23T20:10:52.559Z",
+ "startedAt": "2026-12-24T11:50:11.359Z",
+ "finishedAt": "2026-12-24T11:50:11.958Z",
  "chrome": "158.0.8127.107",
  "node": "v22.23.5",
  "platform": "linux 6.18.44-fc-v5705",
- "appFileSha256": "3e63481a6c30486b0187c30c9c1ef00f1edfabe599734b61402813a1cd25a3c1",
+ "appFileSha256": "ebe18477286f80b30630e106606c72caed9498fd86cfc9459e156364e203d91b",
  "externalHostsAbortedNeverContacted": [],
  "summary": {
-  "PASS": 2,
+  "PASS": 0,
   "FAIL (defect confirmed)": 0,
-  "UNEXPECTED": 0,
+  "UNEXPECTED": 1,
   "NOT RUN": 0
  },
  "results": [
-  {
-   "id": "P0-S2",
-   "title": "static: success toasts not visibly gated on a save result — no NEW ungated site (heuristic)",
-   "expected": "PASS",
-   "defect": null,
-   "assertionHeld": true,
-   "evidence": {
-    "note": "baseline recorded",
-    "counts": {
-     "successToasts": 16,
-     "ungated": 6,
-     "ungatedKeys": 6
-    }
-   },
-   "status": "PASS"
-  },
   {
    "id": "P0-S4",
    "title": "static: raw save calls / localStorage write sites — no NEW site outside the baseline",
    "expected": "PASS",
    "defect": null,
-   "assertionHeld": true,
+   "assertionHeld": false,
    "evidence": {
-    "note": "baseline recorded",
     "counts": {
-     "sites": 38,
+     "sites": 39,
      "rawSaveCallsOutsideGate": 7,
-     "keys": 38
-    }
+     "keys": 39
+    },
+    "newSitesVsBaseline": [
+     "ls-write '__mm_probe' in initCloudSyncWhenModularReady"
+    ],
+    "sitesRemovedVsBaseline": []
    },
-   "status": "PASS"
+   "status": "UNEXPECTED: regression"
   }
  ]
 }

@@ -54,7 +54,7 @@
   import {
     getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp,
     collection, getDocs, writeBatch, deleteDoc,
-    initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+    initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
     query, where, Timestamp, getCountFromServer, limit
   } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
   window.__fsModular = {
@@ -62,7 +62,7 @@
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail,
     getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp,
     collection, getDocs, writeBatch, deleteDoc,
-    initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+    initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
     query, where, Timestamp, getCountFromServer, limit,
   };
 </script>
@@ -9913,8 +9913,17 @@ if(cloudSyncConfigured){
       // quota). Falls back to the plain instance if persistence is unavailable.
       try{
         const fm = window.__fsModular;
+        // Firestore's multi-tab cache keeps small client-state records in localStorage. When localStorage is FULL
+        // (a journal with chart images fills the ~5 MB quota) every sync then fails with an internal assertion error
+        // and cloud sync stops completely. On such a device the cache is kept in memory instead: the app's own
+        // incremental mirror (IndexedDB) already avoids full re-reads, and no user data is touched.
+        let lsOk = true;
+        try{ localStorage.setItem('__mm_probe', 'x'.repeat(2048)); localStorage.removeItem('__mm_probe'); }catch(_){ lsOk = false; }
+        window.__fsCacheMode = (lsOk || typeof fm.memoryLocalCache !== 'function') ? 'persistent' : 'memory';
         cloudDb = fm.initializeFirestore(modularApp, {
-          localCache: fm.persistentLocalCache({ tabManager: fm.persistentMultipleTabManager() })
+          localCache: window.__fsCacheMode === 'memory'
+            ? fm.memoryLocalCache()
+            : fm.persistentLocalCache({ tabManager: fm.persistentMultipleTabManager() })
         }, 'me-central1');
       }catch(persistErr){
         console.warn('Persistent Firestore cache unavailable, using default:', persistErr);
@@ -12353,6 +12362,16 @@ window.seaOpenSearch = open;
     rt=setTimeout(function(){ try{ if(cloudUser&&cloudDb&&!serverCacheReady()) startCloudSync(cloudUser.uid); }catch(x){} }, backoff);
     backoff=Math.min(backoff*2, 30*60*1000);
   }
+  // read-only: the biggest localStorage keys, to see what fills the browser's ~5 MB quota (nothing is changed or deleted)
+  var lsTopAt=0, lsTopHtml='';
+  function lsTop(){
+    if(Date.now()-lsTopAt<30000) return lsTopHtml; lsTopAt=Date.now();
+    try{ var rows=[]; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k==null) continue; var v=localStorage.getItem(k)||''; rows.push([k,(k.length+v.length)*2]); }
+      rows.sort(function(a,b){ return b[1]-a[1]; });
+      lsTopHtml='<div>أكبر مفاتيح التخزين الرئيسي (للقراءة فقط): '+rows.slice(0,5).map(function(r){ return '<b>'+String(r[0]).replace(/[<>&]/g,'')+'</b> '+Math.round(r[1]/1024)+' ك.ب'; }).join(' · ')+'</div>';
+    }catch(e){ lsTopHtml=''; }
+    return lsTopHtml;
+  }
   // add the counters to the diagnostics panel
   setInterval(function(){
     var b=document.getElementById('sbDiagBody'); if(!b) return; var id='sbStatsRow'; var r=document.getElementById(id);
@@ -12364,6 +12383,10 @@ window.seaOpenSearch = open;
     var tg=document.getElementById('sbStatsText'); if(!tg) return;
     tg.innerHTML='<div style="margin-top:6px;border-top:1px solid var(--border,#ddd);padding-top:6px">عدّادات هذا الجهاز اليوم (من التطبيق، وليست أرقام فايربيس):</div>'
       +'<div>قراءات المستمعات: <b>'+S.rtDocs+'</b> (منها من الذاكرة المحلية: '+(S.rtCache||0)+') · قراءات يدوية: <b>'+S.getDocs+'</b> ('+S.getDocsDocs+' مستند) · مستمعات بدأت: <b>'+S.listeners+'</b></div>'
+      +(function(){ try{ var I=window.__incStats||{}, R=I.reads||{}, M=I.mode||{};
+          var g=function(k){ return (R[k]||0)+(R[k+'_U']||0); };
+          return '<div>القراءات الفعلية من الخادم (طبقة المزامنة، منذ فتح هذه الصفحة): صفقات <b>'+g('trades')+'</b> · ملاحظات <b>'+g('notes')+'</b> · مراكز <b>'+g('positions')+'</b> · استعلامات عدّ: <b>'+(I.verifies||0)+'</b> · الوضع: <b>'+(M.trades==='incremental'?'تدريجي':(M.trades?'كامل':'—'))+'</b> · ذاكرة Firestore: <b>'+(window.__fsCacheMode==='memory'?'في الذاكرة (التخزين ممتلئ)':'دائمة')+'</b></div>'; }catch(e){ return ''; } })()
+      +lsTop()
       +'<div>كتابات: <b>'+S.writeDocs+'</b> مستند في <b>'+S.commits+'</b> دفعة · عمليات رفع: <b>'+S.pushes+'</b> (دُمج منها: '+(S.coalesced||0)+') · إعادة اشتراك: <b>'+(S.restarts||0)+'</b></div>';
   },2000);
 })();

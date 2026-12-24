@@ -29,7 +29,7 @@
   ]
  },
  "S4": {
-  "sites": 38,
+  "sites": 39,
   "rawSaveCallsOutsideGate": 7,
   "keys": [
    "call [RAW] applyLoadedPayload :: saveAccountsToStorage();",
@@ -45,6 +45,7 @@
    "call [gated] syncActiveAccountPositions :: const ok = localSaveSucceeded(saveAccountsToStorage());",
    "call [gated] syncActiveAccountTrades :: const ok = localSaveSucceeded(saveAccountsToStorage());",
    "call [gated] syncNotes :: const ok = saveNotesToStorage();",
+   "ls-write '__mm_probe' in initCloudSyncWhenModularReady",
    "ls-write 'mrmahmood_accounts_v1' in save",
    "ls-write 'mrmahmood_corrupt_accounts_v1' in loadAccountsFromStorage",
    "ls-write 'mrmahmood_design_v96' in applyTheme",
