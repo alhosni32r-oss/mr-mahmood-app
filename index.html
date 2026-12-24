@@ -4863,6 +4863,11 @@ function analyzeImportPayload(data){
 
 // Step 2: import merge. Returns a copy of the file payload that also contains every account / trade / position / note
 // that exists only on this device (matched by id). The file's own version wins when both have the same id.
+// Clock-skew guard: updatedAt decides which edit wins a conflict. The sync layer measures the difference between this
+// device's clock and the server's once per session (window.__clkSkew); edits are stamped with the corrected time so a
+// device whose clock is wrong can no longer outrank a later edit made on a device with a correct clock.
+function nowSynced(){ var k=window.__clkSkew; return Date.now() + ((typeof k==='number' && isFinite(k) && Math.abs(k)<7*86400000) ? Math.round(k) : 0); }
+
 function mergeKeepingLocalOnly(data){
   const out = JSON.parse(JSON.stringify(data));
   if(!out || !Array.isArray(out.accounts)) return data;
@@ -5661,7 +5666,7 @@ function pcOpenAmountDialog(idx, plan){
         strategy: q('pcStrategy').value.trim(),
         emotions: getPcEmotions(),
         imageBefore: imgBefore, imageAfter: imgAfter,
-        updatedAt: Date.now()
+        updatedAt: nowSynced()
       };
       if(linked){
         Object.assign(linked, data);
@@ -5999,7 +6004,7 @@ window.pcStartCloudSync = function(uid){
       const acc = (accounts || []).find(a=> a.id === activeAccountId);
       if(!(await showConfirmModal(t('recover.confirm', {n: lastFound.length, acc: acc ? acc.name : ''})))) return;
       const ids = shownIds();
-      const now = Date.now();
+      const now = nowSynced();
       let added = 0;
       lastFound.forEach(x=>{ if(!ids.has(x.id)){ const { accountId, ...rest } = x; trades.push({ ...rest, updatedAt: now }); added++; } });
       trades.sort((a,b)=> new Date(a.date) - new Date(b.date));
@@ -6683,7 +6688,7 @@ noteForm.addEventListener('submit', (e)=>{
     files: draftNoteFiles.slice(),
     createdAt: editingNoteId ? (notes.find(n=>n.id===editingNoteId)||{}).createdAt || new Date().toISOString() : new Date().toISOString(),
     colorIndex: selectedNoteColorIndex,
-    updatedAt: Date.now(),
+    updatedAt: nowSynced(),
   };
   if(editingNoteId){
     const idx = notes.findIndex(n=>n.id === editingNoteId);
@@ -6744,7 +6749,7 @@ positionForm.addEventListener('submit', (e)=>{
     imageBefore: beforePrev.style.display === 'block' ? beforePrev.src : null,
     imageAfter: afterPrev.style.display === 'block' ? afterPrev.src : null,
     lastUpdated: new Date().toISOString(),
-    updatedAt: Date.now(),
+    updatedAt: nowSynced(),
     entryTimestamp: Date.now(),
   };
   addOpenPosition(pos);
@@ -6774,7 +6779,7 @@ tradeForm.addEventListener('submit', (e)=>{
     imageBefore: beforePrev.style.display === 'block' ? beforePrev.src : null,
     imageAfter: afterPrev.style.display === 'block' ? afterPrev.src : null,
     images: draftTradeImages.slice(),
-    updatedAt: Date.now(),
+    updatedAt: nowSynced(),
     entryTimestamp: entryTimeVal ? new Date(`${dateVal}T${entryTimeVal}:00`).getTime() : null,
     exitTimestamp: exitTimeVal ? new Date(`${dateVal}T${exitTimeVal}:00`).getTime() : null,
   };
@@ -6782,7 +6787,7 @@ tradeForm.addEventListener('submit', (e)=>{
   const wasEditing = !!editingId;
   if(editingId){
     const idx = trades.findIndex(t=>t.id === editingId);
-    if(idx !== -1) trades[idx] = { ...trades[idx], ...trade };
+    if(idx !== -1){ trade.updatedAt = Math.max(trade.updatedAt, (trades[idx].updatedAt || 0) + 1); trades[idx] = { ...trades[idx], ...trade }; }   // an edit always outranks the version it was based on
   } else {
     trades.push(trade);
   }
@@ -6891,7 +6896,7 @@ document.getElementById('positionActionForm').addEventListener('submit', (e)=>{
     pos.comment = comment;
     if(newImage) pos.imageAfter = newImage;
     pos.lastUpdated = new Date().toISOString();
-    pos.updatedAt = Date.now();
+    pos.updatedAt = Math.max(nowSynced(), (pos.updatedAt || 0) + 1);
     const upOk = syncActiveAccountPositions();
     renderOpenPositions();
     renderDashboard();
@@ -6911,7 +6916,7 @@ document.getElementById('positionActionForm').addEventListener('submit', (e)=>{
       comment: comment || pos.comment || '',
       imageBefore: pos.imageBefore || null,
       imageAfter: newImage || pos.imageAfter || null,
-      updatedAt: Date.now(),
+      updatedAt: nowSynced(),
       entryTimestamp: pos.entryTimestamp || null,
       exitTimestamp: Date.now(),
     };
@@ -9518,7 +9523,20 @@ function applyMergedStateLocally(mergedAccounts, mergedNotes, newActiveAccountId
 async function writeMergedStateToCloud(mergedAccounts, mergedNotes, newActiveAccountId, serverState){
   const { doc, writeBatch, serverTimestamp } = window.__fsModular;
   const uid = cloudUser.uid;
-  const batch = writeBatch(cloudDb);
+  // Firestore rejects one commit above ~10 MiB (and a journal with chart images is far above that), so the writes are
+  // split into several commits of bounded size. Every write is an idempotent set-by-id, and a partial failure is simply
+  // re-diffed and retried by the next push, so splitting loses nothing.
+  const MAX_BATCH_BYTES = 3 * 1024 * 1024, MAX_BATCH_OPS = 100;
+  let batch = writeBatch(cloudDb), batchBytes = 0, batchOps = 0;
+  const batches = [], oversized = [];
+  const addWrite = (ref, data) => {
+    const sz = JSON.stringify(data).length;
+    if(sz > 1000000){ oversized.push(ref.id); return; }   // Firestore's hard limit is 1 MiB per document: it can never be written, so it must not block the rest
+    if(batchOps > 0 && (batchBytes + sz > MAX_BATCH_BYTES || batchOps >= MAX_BATCH_OPS)){
+      batches.push(batch); batch = writeBatch(cloudDb); batchBytes = 0; batchOps = 0;
+    }
+    batch.set(ref, data); batchBytes += sz; batchOps++;
+  };
 
   const serverTradesById = new Map();
   const serverPositionsById = new Map();
@@ -9539,7 +9557,7 @@ async function writeMergedStateToCloud(mergedAccounts, mergedNotes, newActiveAcc
   };
   const serverMeta = serverState ? { activeAccountId: serverState.activeAccountId, accountsMeta: serverState.accounts.map(a => { const { trades: _t, openPositions: _p, ...rest } = a; return rest; }) } : null;
   if(!serverState || changed(newMeta, serverMeta)){
-    batch.set(doc(cloudDb, 'users', uid, 'meta', 'main'), { ...newMeta, updatedAt: serverTimestamp() });
+    addWrite(doc(cloudDb, 'users', uid, 'meta', 'main'), { ...newMeta, updatedAt: serverTimestamp() });
   }
 
   let writeCount = serverState && !changed(newMeta, serverMeta) ? 0 : 1;
@@ -9547,26 +9565,32 @@ async function writeMergedStateToCloud(mergedAccounts, mergedNotes, newActiveAcc
     (acc.trades || []).forEach(tr => {
       const withAccount = { ...tr, accountId: acc.id };
       if(changed(withAccount, serverTradesById.get(tr.id))){
-        batch.set(doc(cloudDb, 'users', uid, 'trades', tr.id), withAccount);
+        addWrite(doc(cloudDb, 'users', uid, 'trades', tr.id), withAccount);
         writeCount++;
       }
     });
     (acc.openPositions || []).forEach(p => {
       const withAccount = { ...p, accountId: acc.id };
       if(changed(withAccount, serverPositionsById.get(p.id))){
-        batch.set(doc(cloudDb, 'users', uid, 'positions', p.id), withAccount);
+        addWrite(doc(cloudDb, 'users', uid, 'positions', p.id), withAccount);
         writeCount++;
       }
     });
   });
   mergedNotes.forEach(n => {
     if(changed(n, serverNotesById.get(n.id))){
-      batch.set(doc(cloudDb, 'users', uid, 'notes', n.id), n);
+      addWrite(doc(cloudDb, 'users', uid, 'notes', n.id), n);
       writeCount++;
     }
   });
 
-  if(writeCount > 0) await batch.commit();
+  if(writeCount > 0){
+    batches.push(batch);
+    let firstErr = null;
+    for(const b of batches){ try{ await b.commit(); }catch(e){ if(!firstErr) firstErr = e; } }   // one failed commit must not stop the others
+    if(oversized.length) showToast(_importL('تنبيه: ' + oversized.length + ' سجل كبير جداً (الصور) لا يمكن مزامنته مع السحابة وهو محفوظ على هذا الجهاز فقط. قلّل حجم صوره', 'Warning: ' + oversized.length + ' record(s) are too large (images) to sync to the cloud and are kept on this device only. Reduce their image size'));
+    if(firstErr) throw firstErr;
+  }
 }
 
 let cloudPushDirty = false; // true after a push failed: something local may not be in the cloud yet
@@ -12120,6 +12144,20 @@ window.seaOpenSearch = open;
           if(T.accounts.length){ skipCommit=false; reconcile(T,env.rev,'idb-adopt',baseLs); }
           if(env.rev>memRev) memRev=env.rev;
           lsSeen=lsSeen; // ls is rewritten by the apply above (or by the next save)
+        } else if(env.a!==curA() || env.n!==curN()){
+          // Same or older revision number but different content: two tabs wrote localStorage at the same instant and one
+          // overwrote the other, so a number comparison cannot tell which copy is complete. Take from the internal copy only
+          // what is NEW here (records this copy lacks, strictly newer edits, delete registers) and never an older version.
+          try{
+            var T2=stateOf(env.a,env.n);
+            if(T2.accounts.length){
+              var newer=function(list,mine){ var m=byId(mine); return (list||[]).filter(function(x){ var o=x&&m.get(x.id); return !o || (x.updatedAt||0)>(o.updatedAt||0); }); };
+              T2.accounts=T2.accounts.map(function(a){ var mine=accounts.find(function(x){ return x.id===a.id; });
+                return mine ? Object.assign({},mine,{trades:newer(a.trades,mine.trades),openPositions:newer(a.openPositions,mine.openPositions)}) : a; });
+              T2.notes=newer(T2.notes,notes); T2.activeAccountId=activeAccountId;
+              skipCommit=false; reconcile(T2,env.rev,'idb-adopt-diff',baseLs);
+            }
+          }catch(e2){ lg('adopt-diff-error',{e:String(e2&&e2.message||e2)}); }
         }
         return;
       }
@@ -12442,7 +12480,7 @@ window.seaOpenSearch = open;
         }
         S.full[kind]=false; S.cp[kind]=0;
         // take the server clock BEFORE the full read: everything committed after it is covered by the checkpoint
-        if(tombBroken||!uid) go(0); else probe(uid).then(function(t){ S.clk={server:t,local:Date.now()}; go(t-OVERLAP); },function(e){ STATS.lastError='probe: '+(e&&e.code||e); go(0); });
+        if(tombBroken||!uid) go(0); else (function(t0){ probe(uid).then(function(t){ var t1=Date.now(); S.clk={server:t,local:t1}; window.__clkSkew=t-(t0+t1)/2; go(t-OVERLAP); },function(e){ STATS.lastError='probe: '+(e&&e.code||e); go(0); }); })(Date.now());
       }
       function incMode(){
         STATS.mode[kind]='incremental';
