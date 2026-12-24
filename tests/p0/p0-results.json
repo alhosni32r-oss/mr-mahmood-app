@@ -1,11 +1,11 @@
 {
  "phase": "P0",
- "startedAt": "2026-12-24T10:38:17.498Z",
- "finishedAt": "2026-12-24T10:41:21.693Z",
+ "startedAt": "2026-12-24T10:50:51.063Z",
+ "finishedAt": "2026-12-24T10:53:56.597Z",
  "chrome": "158.0.8127.107",
  "node": "v22.23.5",
  "platform": "linux 6.18.44-fc-v5705",
- "appFileSha256": "7d6fe5a24e0c24fab30e0b3e71079f519adb5396a17c600b03814f102425fa82",
+ "appFileSha256": "74e2914a112c4b10890ace06709e6089b375eec3545eb29595ce6b524930562a",
  "externalHostsAbortedNeverContacted": [
   "cdnjs.cloudflare.com",
   "fonts.googleapis.com",
@@ -73,7 +73,7 @@
    "assertionHeld": true,
    "evidence": {
     "idbHadNewest": true,
-    "idbSavedAt": 1798105112351,
+    "idbSavedAt": 1798105866099,
     "mark": null,
     "afterRestartName": "NEWEST-EDIT",
     "afterRestartTrades": 2
@@ -202,7 +202,7 @@
    "defect": null,
    "assertionHeld": true,
    "evidence": {
-    "filledKeys": 66,
+    "filledKeys": 68,
     "toasts": [
      "انقطعت جلسة المزامنة السحابية — سجّل دخولك مجدداً من الإعدادات لمتابعة الحفظ الت",
      "تعذّر الحفظ في التخزين الرئيسي (ممتلئ أو غير متاح) — لم يُحدَّث ملف الحفظ التلقا",
@@ -336,14 +336,6 @@
    "evidence": {
     "finalPl": 222,
     "branches": [
-     {
-      "lost": [
-       {
-        "kind": "trade",
-        "pl": 111
-       }
-      ]
-     },
      {
       "lost": [
        {

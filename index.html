@@ -12306,15 +12306,28 @@ window.seaOpenSearch = open;
   var KEY='mrmahmood_cloudstats_v1';
   function day(){ return new Date().toISOString().slice(0,10); }
   var S=null; try{ S=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
-  if(!S||S.day!==day()) S={day:day(),getDocs:0,getDocsDocs:0,rtDocs:0,listeners:0,writeDocs:0,commits:0,pushes:0};
-  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+  var ZERO={getDocs:0,getDocsDocs:0,rtDocs:0,rtCache:0,listeners:0,writeDocs:0,commits:0,pushes:0,coalesced:0,restarts:0,applies:0};
+  if(!S||S.day!==day()) S=Object.assign({day:day()},ZERO);
+  var base=Object.assign({},S), idbTimer=null;
+  // localStorage may be full (then these counters would reset at every app start), so the counters are also kept in
+  // IndexedDB (throttled). Counters only describe this device's own requests; they never touch user data.
+  function saveIdb(){ if(idbTimer||typeof idbSet!=='function') return; idbTimer=setTimeout(function(){ idbTimer=null; try{ idbSet('cloudStats',JSON.parse(JSON.stringify(S))); }catch(e){} },1500); }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} saveIdb(); }
   window.__sbStats=S;
+  // restore what an earlier start of today counted when localStorage could not keep it
+  if(typeof idbGet==='function') Promise.resolve(idbGet('cloudStats')).then(function(rec){
+    if(!rec||rec.day!==S.day) return;
+    Object.keys(ZERO).forEach(function(k){ var d=(rec[k]||0)-(base[k]||0); if(d>0) S[k]=(S[k]||0)+d; });
+  }).catch(function(){});
+  // reset the counters of THIS device only (used to measure how many reads one app start causes)
+  window.__sbResetStats=function(){ Object.keys(ZERO).forEach(function(k){ S[k]=0; }); S.day=day(); base=Object.assign({},S);
+    save(); if(typeof idbSet==='function'){ try{ idbSet('cloudStats',JSON.parse(JSON.stringify(S))); }catch(e){} } };
   function patch(){
     var fm=window.__fsModular; if(!fm){ setTimeout(patch,100); return; }
     if(fm.__sbPatched) return; fm.__sbPatched=true;
     var g=fm.getDocs; fm.getDocs=function(){ return g.apply(this,arguments).then(function(sn){ S.getDocs++; S.getDocsDocs+=sn.size; save(); return sn; }); };
     var o=fm.onSnapshot; fm.onSnapshot=function(ref,cb,err){ S.listeners++; save();
-      return o.call(this,ref,function(sn){ backoff=60000; try{ S.rtDocs += (typeof sn.docChanges==='function') ? sn.docChanges().length : 1; save(); }catch(e){} return cb(sn); },
+      return o.call(this,ref,function(sn){ backoff=60000; try{ var _n=(typeof sn.docChanges==='function') ? sn.docChanges().length : 1; S.rtDocs += _n; if(sn.metadata && sn.metadata.fromCache) S.rtCache=(S.rtCache||0)+_n; save(); }catch(e){} return cb(sn); },
         function(e){ onListenerError(e); if(err) err(e); }); };
     var wb=fm.writeBatch; fm.writeBatch=function(){ var b=wb.apply(this,arguments), set=b.set.bind(b), com=b.commit.bind(b), n=0;
       b.set=function(){ n++; return set.apply(null,arguments); };
@@ -12343,9 +12356,14 @@ window.seaOpenSearch = open;
   // add the counters to the diagnostics panel
   setInterval(function(){
     var b=document.getElementById('sbDiagBody'); if(!b) return; var id='sbStatsRow'; var r=document.getElementById(id);
-    if(!r){ r=document.createElement('div'); r.id=id; b.appendChild(r); }
-    r.innerHTML='<div style="margin-top:6px;border-top:1px solid var(--border,#ddd);padding-top:6px">عدّادات هذا الجهاز اليوم (من التطبيق، وليست أرقام فايربيس):</div>'
-      +'<div>قراءات المستمعات: <b>'+S.rtDocs+'</b> · قراءات يدوية: <b>'+S.getDocs+'</b> ('+S.getDocsDocs+' مستند) · مستمعات بدأت: <b>'+S.listeners+'</b></div>'
+    if(!r){ r=document.createElement('div'); r.id=id; b.appendChild(r);
+      var tx=document.createElement('div'); tx.id='sbStatsText'; r.appendChild(tx);
+      var bt=document.createElement('button'); bt.type='button'; bt.id='sbStatsResetBtn'; bt.className='btn btn-secondary'; bt.style.marginTop='8px';
+      bt.textContent='تصفير هذه العدّادات'; bt.addEventListener('click',function(){ window.__sbResetStats(); try{ showToast('تم تصفير عدّادات هذا الجهاز فقط. بياناتك لم تتغيّر.'); }catch(e){} });
+      r.appendChild(bt); }
+    var tg=document.getElementById('sbStatsText'); if(!tg) return;
+    tg.innerHTML='<div style="margin-top:6px;border-top:1px solid var(--border,#ddd);padding-top:6px">عدّادات هذا الجهاز اليوم (من التطبيق، وليست أرقام فايربيس):</div>'
+      +'<div>قراءات المستمعات: <b>'+S.rtDocs+'</b> (منها من الذاكرة المحلية: '+(S.rtCache||0)+') · قراءات يدوية: <b>'+S.getDocs+'</b> ('+S.getDocsDocs+' مستند) · مستمعات بدأت: <b>'+S.listeners+'</b></div>'
       +'<div>كتابات: <b>'+S.writeDocs+'</b> مستند في <b>'+S.commits+'</b> دفعة · عمليات رفع: <b>'+S.pushes+'</b> (دُمج منها: '+(S.coalesced||0)+') · إعادة اشتراك: <b>'+(S.restarts||0)+'</b></div>';
   },2000);
 })();
