@@ -3650,7 +3650,7 @@ const TRANSLATIONS = {
     'recover.scan': 'ابحث عن صفقات مفقودة', 'recover.scanning': 'جارٍ البحث…', 'recover.noCloud': 'سجّل الدخول للمزامنة السحابية أولاً ليشمل البحث السحابة. بحثت في هذا الجهاز فقط.',
     'recover.summary': 'في السحابة: {cloud}. الظاهر في حساباتك: {shown}.', 'recover.none': 'لم أجد صفقات مفقودة. كل الصفقات المحفوظة ظاهرة في حساباتك.', 'recover.noneDevice': 'لا توجد صفقات مفقودة في هذا الجهاز. السحابة لم تُفحص بعد.',
     'recover.found': 'صفقات لا تظهر في حساباتك: {n:trade}، من {from} إلى {to}.', 'recover.restore': 'استرجاعها إلى الحساب «{acc}»',
-    'recover.confirm': 'سيتم إضافة {n:trade} إلى الحساب «{acc}». متابعة؟', 'recover.done': 'تم استرجاع {n:trade}', 'recover.error': 'تعذّر الوصول إلى السحابة.', 'recover.quota': 'السبب: تجاوز الحد اليومي المجاني لقراءات Firebase. يعود الحد بعد منتصف الليل بتوقيت المحيط الهادئ (حوالي 12 ظهراً بتوقيت عُمان). بحثت في هذا الجهاز فقط.',
+    'recover.confirm': 'سيتم إضافة {n:trade} إلى الحساب «{acc}». متابعة؟', 'recover.done': 'تم استرجاع {n:trade}', 'recover.error': 'تعذّر الوصول إلى السحابة.', 'recover.storage': 'السبب: تخزين المتصفح على هذا الجهاز ممتلئ، فتعذّر الاتصال بالسحابة، وليس تجاوز حد Firebase. بياناتك محفوظة في النسخة الداخلية. صدّر نسخة احتياطية وفرّغ مساحة. بحثت في هذا الجهاز فقط.', 'recover.quota': 'السبب: تجاوز الحد اليومي المجاني لقراءات Firebase. يعود الحد بعد منتصف الليل بتوقيت المحيط الهادئ (حوالي 12 ظهراً بتوقيت عُمان). بحثت في هذا الجهاز فقط.',
     'tab.journal': 'السجل', 'tab.more': 'المزيد', 'tab.add': 'إضافة', 'tab.close': 'إغلاق', 'tab.addTitle': 'ماذا تريد أن تضيف؟',
     'tab.addTrade': 'صفقة مغلقة', 'tab.addTradeSub': 'سجّل صفقة انتهت بربح أو خسارة', 'tab.addPosition': 'صفقة مفتوحة', 'tab.addPositionSub': 'تابع صفقة ما زالت جارية وأغلقها لاحقاً',
     'tab.addProcalc': 'من حاسبة المحترفين', 'tab.addProcalcSub': 'اضغط مطولاً على مربع وسجّل الصفقة',
@@ -3963,7 +3963,7 @@ const TRANSLATIONS = {
     'recover.scan': 'Find missing trades', 'recover.scanning': 'Searching…', 'recover.noCloud': 'Sign in to cloud sync first so the search includes the cloud. Only this device was searched.',
     'recover.summary': 'In the cloud: {cloud}. Shown in your accounts: {shown}.', 'recover.none': 'No missing trades found. Every saved trade is shown in your accounts.', 'recover.noneDevice': 'No missing trades on this device. The cloud has not been checked yet.',
     'recover.found': 'Found {n:trade} not shown, from {from} to {to}.', 'recover.restore': 'Restore them to “{acc}”',
-    'recover.confirm': '{n:trade} will be added to “{acc}”. Continue?', 'recover.done': 'Restored {n:trade}', 'recover.error': 'Could not reach the cloud.', 'recover.quota': 'Reason: the free daily Firebase read limit was exceeded. It resets at midnight Pacific time. Only this device was searched.',
+    'recover.confirm': '{n:trade} will be added to “{acc}”. Continue?', 'recover.done': 'Restored {n:trade}', 'recover.error': 'Could not reach the cloud.', 'recover.storage': 'Reason: this browser\'s storage on this device is full, so the cloud could not be reached; this is not the Firebase quota. Your data is kept in the internal copy. Export a backup and free some space. Only this device was searched.', 'recover.quota': 'Reason: the free daily Firebase read limit was exceeded. It resets at midnight Pacific time. Only this device was searched.',
     'tab.journal': 'Journal', 'tab.more': 'More', 'tab.add': 'Add', 'tab.close': 'Close', 'tab.addTitle': 'What do you want to add?',
     'tab.addTrade': 'Closed trade', 'tab.addTradeSub': 'Log a trade that ended in a win or a loss', 'tab.addPosition': 'Open position', 'tab.addPositionSub': 'Track a running trade and close it later',
     'tab.addProcalc': 'From the Pro Calculator', 'tab.addProcalcSub': 'Long-press a square and log the trade',
@@ -4286,7 +4286,7 @@ function localSaveSucceeded(r){
   const ok = storageAvailable && r === true;
   if(!ok && Date.now() - lastLocalFailNotice > 15000){
     lastLocalFailNotice = Date.now();
-    showToast(_importL('تعذّر الحفظ في التخزين الرئيسي (ممتلئ أو غير متاح) — لم يُحدَّث ملف الحفظ التلقائي. قد تحتفظ النسخة الداخلية بالتغيير؛ استخدم «تصدير البيانات» للاحتفاظ بنسخة الآن',
+    (typeof toastOncePerDay==='function' ? function(k,m){ return toastOncePerDay(k,m); } : function(k,m){ showToast(m); })('storageFailToastAt', _importL('تعذّر الحفظ في التخزين الرئيسي (ممتلئ أو غير متاح) — لم يُحدَّث ملف الحفظ التلقائي. قد تحتفظ النسخة الداخلية بالتغيير؛ استخدم «تصدير البيانات» للاحتفاظ بنسخة الآن',
                        'Main storage failed (full or unavailable) — the auto-save file was NOT updated. The internal backup may hold this change; use "Export data" to keep a copy now'));
   }
   return ok;
@@ -4548,6 +4548,15 @@ async function idbGet(key){
       req.onerror = ()=> reject(req.error);
     });
   }catch(e){ return null; }
+}
+// "storage full" warnings repeat on every save while the browser storage stays full; the data is safe in the internal
+// copy, so show each such warning at most once per day. The time is kept in IndexedDB (works when localStorage is full).
+// If IndexedDB itself is unavailable the warning is shown (never silently dropped).
+function toastOncePerDay(key, msg){
+  return Promise.resolve().then(function(){ return idbGet(key); }).then(function(at){
+    if(typeof at==='number' && at<=Date.now() && Date.now()-at<86400000) return;
+    showToast(msg); return idbSet(key, Date.now());
+  }).catch(function(){ try{ showToast(msg); }catch(_){} });
 }
 
 function updateAutoSaveStatus(state, fileName){
@@ -5963,7 +5972,12 @@ window.pcStartCloudSync = function(uid){
       console.warn('recover scan failed', e);
       const code = (e && (e.code || e.name)) || 'unknown';
       note = t('recover.error') + ' (' + escHtml(code) + (e && e.message ? ': ' + escHtml(String(e.message).slice(0,160)) : '') + ')';
-      if(code === 'resource-exhausted' || /quota/i.test(e && e.message || '')) note += ' ' + t('recover.quota');
+      const _em = String(e && e.message || '');
+      // browser-storage-full errors (QuotaExceededError on localStorage, which also breaks Firestore's own bookkeeping)
+      // are NOT the free Firebase read quota; only a real Firestore 'resource-exhausted' is
+      const _storageFull = code === 'QuotaExceededError' || /QuotaExceededError|setItem'? on 'Storage'|exceeded the quota/i.test(_em);
+      if(_storageFull) note += ' ' + t('recover.storage');
+      else if(code === 'resource-exhausted') note += ' ' + t('recover.quota');
     }
     // this device: the active-account mirror and every stored account
     try{
@@ -12076,7 +12090,10 @@ window.seaOpenSearch = open;
         baseLs={a:lsGet('mrmahmood_accounts_v1'),n:lsGet('mrmahmood_notes_v1')};
       } else { dirty=true; }      // edited meanwhile: next commit merges again against the unchanged base
       if(lsFailPending){ lsFailPending=false; if(Date.now()-lastToast>15000){ lastToast=Date.now();
-        toast(_importL('التخزين الرئيسي للمتصفح ممتلئ — حُفظ التغيير في النسخة الداخلية فقط. فرّغ مساحة أو اضغط «تصدير البيانات» الآن','Main browser storage is full — this change was saved only in the internal backup. Free space or press "Export data" now')); } }
+        // data IS safe in the internal copy here, so show this warning at most once per day (the stored time lives in
+        // IndexedDB, which still works when localStorage is full); a real failure to save (catch below) is never throttled
+        var _msgFull=_importL('التخزين الرئيسي للمتصفح ممتلئ — حُفظ التغيير في النسخة الداخلية فقط. فرّغ مساحة أو اضغط «تصدير البيانات» الآن','Main browser storage is full — this change was saved only in the internal backup. Free space or press "Export data" now');
+        toastOncePerDay('storageFullToastAt', _msgFull); } }
     }).catch(function(e){
       idbErr=String(e&&e.name||e);
       if(lsFailPending){ lsFailPending=false; if(Date.now()-lastToast>15000){ lastToast=Date.now(); toast(t('journal.storageFull')); } }
